@@ -14,6 +14,7 @@ import {
   FileBarChart2,
   ChevronDown,
   ChevronRight,
+  ShieldCheck,
 } from "lucide-react";
 
 import {
@@ -43,7 +44,11 @@ function Dashboard() {
     .toLowerCase()
     .replace(/[\s_-]/g, "");
 
-  const canViewEscalatedTickets = normalizedRole === "admin";
+  const [canViewEscalatedTickets, setCanViewEscalatedTickets] =
+  useState(normalizedRole === "admin");
+
+  const [canAccessUserManagement, setCanAccessUserManagement] =
+  useState(normalizedRole === "admin");
 
   const [ticketMenuOpen, setTicketMenuOpen] = useState(true);
 
@@ -113,6 +118,80 @@ function Dashboard() {
       setLoading(false);
     }
   };
+
+
+useEffect(() => {
+  const loadMyPermissions = async () => {
+    if (normalizedRole === "admin") {
+      setCanViewEscalatedTickets(true);
+      setCanAccessUserManagement(true);
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        "https://localhost:44319/api/UserMaster/GetMyPermissions",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        setCanViewEscalatedTickets(false);
+        setCanAccessUserManagement(false);
+        return;
+      }
+
+      const result = await response.json();
+      const permissions = result.data ?? result.Data ?? [];
+
+      const isAllowed = (permission) =>
+        permission?.IsAllowed === true ||
+        permission?.isAllowed === true ||
+        permission?.IsAllowed === 1 ||
+        permission?.isAllowed === 1;
+
+      const escalatedPermission = permissions.find(
+        (p) =>
+          (p.PermissionKey ?? p.permissionKey) ===
+          "EscalatedTickets.View"
+      );
+
+      setCanViewEscalatedTickets(
+        isAllowed(escalatedPermission)
+      );
+
+      const userManagementPermissions = [
+        "User.View",
+        "User.Create",
+        "User.Edit",
+        "User.Deactivate",
+        "User.ManagePermissions",
+      ];
+
+      const hasUserManagementAccess = permissions.some(
+        (p) =>
+          userManagementPermissions.includes(
+            p.PermissionKey ?? p.permissionKey
+          ) && isAllowed(p)
+      );
+
+      setCanAccessUserManagement(hasUserManagementAccess);
+
+    } catch (error) {
+      console.error("Permission loading error:", error);
+      setCanViewEscalatedTickets(false);
+      setCanAccessUserManagement(false);
+    }
+  };
+
+  loadMyPermissions();
+}, [normalizedRole]);
 
   // =====================================================
   // ORIGINAL CARDS - SAME
@@ -228,18 +307,16 @@ function Dashboard() {
               <div className="flex items-center gap-3">
 
                 <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center text-white font-bold">
-                  S
+                  T
                 </div>
 
                 <div className="leading-none">
 
                   <div className="text-white text-[16px] font-bold tracking-wide">
-                    Service
+                    TIXNOVA
                   </div>
 
-                  <div className="text-[#8eafc9] text-[10px] mt-1">
-                    Ticket Management
-                  </div>
+                
 
                 </div>
 
@@ -318,7 +395,7 @@ function Dashboard() {
               : "text-[#a9c0d5] hover:bg-[#154d7f] hover:text-white"
           }`
         }
-      >
+      > 
         Ticket Master
       </NavLink>
 
@@ -339,28 +416,41 @@ function Dashboard() {
     </div>
   )}
 </div>
-          {/* User Management - Admin Only */}
+         {/* User Management - Permission Based */}
 
-          {roleName === "Admin" && (
+{canAccessUserManagement && (
+  <NavLink
+    to="/Dashboard/users"
+    className={({ isActive }) =>
+      `${menuClass({ isActive })} mt-2`
+    }
+  >
+    <Users size={18} />
 
-            <NavLink
-              to="/Dashboard/users"
-              className={({ isActive }) =>
-                `${menuClass({ isActive })} mt-2`
-              }
-            >
-
-              <Users size={18} />
-
-              {!collapsed && (
-                <span>User Management</span>
-              )}
-
-            </NavLink>
-
-          )}
+    {!collapsed && (
+      <span>User Management</span>
+    )}
+  </NavLink>
+)}
 
         </div>
+
+
+        
+{/* Role & Permission - All Users */}
+
+<NavLink
+  to="/Dashboard/role-permissions"
+  className={({ isActive }) =>
+    `${menuClass({ isActive })} mt-2`
+  }
+>
+  <ShieldCheck size={18} />
+
+  {!collapsed && (
+    <span>Role & Permission</span>
+  )}
+</NavLink>
 
         {/* Reports */}
 

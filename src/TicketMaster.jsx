@@ -17,6 +17,7 @@ import {
   X,
   Building2,
   AlertCircle,
+  CheckCircle,
   RefreshCw,
   Upload,
   Download,
@@ -85,23 +86,7 @@ const statusOptions = [
   "Closed",
 ];
 
-const getAllowedStatusOptions = (role) => {
-  const normalizedRole = role?.trim().toLowerCase();
 
-  if (normalizedRole === "developer") {
-    return ["In Progress", "Resolved"];
-  }
-
-  if (
-    normalizedRole === "admin" ||
-    normalizedRole === "support executive" ||
-    normalizedRole === "sales/marketing"
-  ) {
-    return ["Open", "In Progress", "Resolved", "Closed"];
-  }
-
-  return [];
-};
 /* =========================================================
    MAIN COMPONENT
 ========================================================= */
@@ -164,9 +149,14 @@ export default function TicketMaster() {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveLockRef = useRef(false);
+  const createDoneRef = useRef(false);
+  const originalStatusRef = useRef("");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [mailSending, setMailSending] = useState(false);   
+  const [emailToast, setEmailToast] = useState(null);
+  const emailToastTimerRef = useRef(null);
   const [priorityHistory, setPriorityHistory] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [attachmentLoading, setAttachmentLoading] = useState(false);
@@ -179,6 +169,29 @@ export default function TicketMaster() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const errorRef = useRef(null);
+
+  const [permissions, setPermissions] = useState([]);
+  const [permissionLoading, setPermissionLoading] = useState(true);
+
+  const canAssignTicket =
+  roleName.trim().toLowerCase() === "admin" ||
+  permissions.includes("Ticket.Assign");
+
+  const canChangeStatus =
+  roleName?.trim().toLowerCase() === "admin" ||
+  permissions.includes("Ticket.ChangeStatus");
+
+  const canEditTicket =
+  roleName?.trim().toLowerCase() === "admin" ||
+  permissions.includes("Ticket.Edit");
+
+  const canAddComment =
+  roleName?.trim().toLowerCase() === "admin" ||
+  permissions.includes("Ticket.AddComment");
+
+  const canViewHistory =
+  roleName?.trim().toLowerCase() === "admin" ||
+  permissions.includes("Ticket.ViewHistory");
 
   useEffect(() => {
   if (error) {
@@ -202,10 +215,34 @@ export default function TicketMaster() {
     "Content-Type": "application/json",
   };
 
+  const showEmailToast = (type, text) => {
+  setEmailToast({ type, text });
 
-  const handleSendMail = async () => {
+  if (emailToastTimerRef.current) {
+    clearTimeout(emailToastTimerRef.current);
+  }
+
+  emailToastTimerRef.current = setTimeout(() => {
+    setEmailToast(null);
+  }, 3000);
+};
+
+useEffect(() => {
+  return () => {
+    if (emailToastTimerRef.current) {
+      clearTimeout(emailToastTimerRef.current);
+    }
+  };
+}, []);
+
+ const handleSendMail = async () => {
   if (!formData.EmailID?.trim()) {
     setError("Email ID is required.");
+    return;
+  }
+
+  if (!formData.TicketID) {
+    setError("Please save the ticket before sending email.");
     return;
   }
 
@@ -214,29 +251,9 @@ export default function TicketMaster() {
     setError("");
     setMessage("");
 
-    const subject = formData.TicketNo
-      ? `RMC ERP - Ticket ${formData.TicketNo}`
-      : "RMC ERP - Support Ticket";
-
-    const body = `
-Dear Customer,
-
-This is regarding your support ticket.
-
-Ticket No: ${formData.TicketNo || "New Ticket"}
-Title: ${formData.Title || "-"}
-Status: ${formData.Status || "Open"}
-Priority: ${formData.Priority || "-"}
-Description: ${formData.Description || "-"}
-
-Regards,
-RMC ERP Support
-`;
-
     const query =
-      `ToEmail=${encodeURIComponent(formData.EmailID.trim())}` +
-      `&Subject=${encodeURIComponent(subject)}` +
-      `&Body=${encodeURIComponent(body)}`;
+      `TicketID=${encodeURIComponent(formData.TicketID)}` +
+      `&ToEmail=${encodeURIComponent(formData.EmailID.trim())}`;
 
     const response = await fetch(
       `${API_BASE_URL}/SendTicketMail?${query}`,
@@ -256,21 +273,21 @@ RMC ERP Support
       );
     }
 
-    setMessage(
+    showEmailToast(
+      "success",
       result?.Message ||
       result?.message ||
       "Mail sent successfully."
     );
   } catch (err) {
-    setError(
-      err.message ||
-      "Unable to send mail."
+    showEmailToast(
+      "error",
+      err.message || "Unable to send mail."
     );
   } finally {
     setMailSending(false);
   }
 };
-
   /* =======================================================
      LOAD TICKETS
   ======================================================= */
@@ -516,8 +533,17 @@ const loadTicketPriorityHistory = async (ticketID) => {
 const loadTicketCommentHistory = async (ticketID) => {
   if (!ticketID) {
     setCommentHistory([]);
+    setCommentText("");
     return;
   }
+
+  // Restore locally saved comment first
+  const storageKey = `ticketLastComment_${currentUserId}_${ticketID}`;
+
+  const lastSavedComment =
+    localStorage.getItem(storageKey) || "";
+
+  setCommentText(lastSavedComment);
 
   try {
     const response = await fetch(
@@ -539,23 +565,32 @@ const loadTicketCommentHistory = async (ticketID) => {
     }
 
     const data = result?.Data ?? result?.data ?? [];
+    const comments = Array.isArray(data) ? data : [];
 
-    setCommentHistory(Array.isArray(data) ? data : []);
+    setCommentHistory(comments);
 
-    if (Array.isArray(data) && data.length > 0) {
-      const latestComment = data[data.length - 1];
+    // Update latest comment when history access is allowed
+    if (comments.length > 0) {
+      const latestComment = comments[comments.length - 1];
 
-      setCommentText(
-        latestComment.Comment ??
-        latestComment.comment ??
-        latestComment.Comments ??
-        latestComment.comments ??
-        ""
+      const latestCommentText =
+        getValue(latestComment, "Comment", "comment") || "";
+
+      setCommentText(latestCommentText);
+
+      localStorage.setItem(
+        storageKey,
+        latestCommentText
       );
     }
+
   } catch (error) {
     console.error("Comment History Error:", error);
+
     setCommentHistory([]);
+
+    // Do NOT clear commentText here.
+    // Restored localStorage comment must remain visible.
   }
 };
 
@@ -589,30 +624,32 @@ const loadTicketCommentHistory = async (ticketID) => {
       const ticket =
         result?.Data ??
         result?.data;
-
+ 
       if (!ticket) {
         throw new Error("Ticket data not found.");
       }
-
-      
-   
+         
       const mapped = mapTicketToForm(ticket);
 
-    
-
       setFormData(mapped);
+      originalStatusRef.current = mapped.Status || "";
 
       setOriginalAssignedTo(
+
+
+
       getValue(ticket, "AssignedTo", "assignedTo") || ""
       );
       setFormMode("edit");
       setPage("form");
+      
+    
+await loadTicketHistory(ticketID);
+await loadTicketAssignmentHistory(ticketID);
+await loadTicketPriorityHistory(ticketID);
+await loadTicketCommentHistory(ticketID);
 
-      await loadTicketHistory(ticketID);
-      await loadTicketAssignmentHistory(ticketID);
-      await loadTicketPriorityHistory(ticketID);
-      await loadTicketCommentHistory(ticketID);
-      await loadAttachments(ticketID);
+await loadAttachments(ticketID);
     } catch (err) {
       setError(err.message || "Unable to load ticket.");
     } finally {
@@ -907,6 +944,64 @@ const loadTicketCommentHistory = async (ticketID) => {
 /* =======================================================
    INITIAL LOAD
 ======================================================= */
+/* LOAD USER PERMISSIONS */
+useEffect(() => {
+  const loadPermissions = async () => {
+    if (!token) {
+      setPermissions([]);
+      setPermissionLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        "https://localhost:44319/api/UserMaster/GetMyPermissions",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to load permissions.");
+      }
+
+      const result = await response.json();
+
+      const permissionList =
+        result?.Data ??
+        result?.data ??
+        [];
+
+      const allowedPermissions = permissionList
+        .filter((permission) => {
+          const isAllowed =
+            permission.isAllowed ??
+            permission.IsAllowed;
+
+          return isAllowed === true || isAllowed === 1;
+        })
+        .map(
+          (permission) =>
+            permission.permissionKey ??
+            permission.PermissionKey
+        )
+        .filter(Boolean);
+
+      setPermissions(allowedPermissions);
+    } catch (err) {
+      console.error("Permission loading error:", err);
+      setPermissions([]);
+    } finally {
+      setPermissionLoading(false);
+    }
+  };
+
+  loadPermissions();
+}, [token]);
+
 
 useEffect(() => {
   if (!token) return;
@@ -1159,9 +1254,12 @@ useEffect(() => {
 };
 
   const openNewTicket = () => {
+     createDoneRef.current = false;
     setMessage("");
     setError("");
     setHistory([]);
+    setCommentHistory([]);
+    setCommentText("");
     setOriginalAssignedTo("");
     clearAttachmentPreviewUrls();
     setAttachments([]);
@@ -1204,110 +1302,70 @@ useEffect(() => {
   };
 
   /* =======================================================
-     SAVE / UPDATE
-  ======================================================= */
+   SAVE / UPDATE
+======================================================= */
 
-  const handleSave = async () => {
-    try {
-      setSaving(true);
-      setError("");
-      setMessage("");
+const handleSave = async () => {
+  if (saveLockRef.current) return;
 
-      if (!formData.Title?.trim()) {
-        setError("Title is required.");
-        return;
-      }
+  if (formMode === "new" && createDoneRef.current) return;
 
-      if (!formData.CategoryID) {
-        setError("Category is required.");
-        return;
-      }
+  saveLockRef.current = true;
+  setSaving(true);
+  let savedComment = "";
 
-      if (!formData.Priority) {
-        setError("Priority is required.");
-        return;
-      }
+  try {
+    setError("");
+    setMessage("");
 
-      /*
-        AddTicket requires CreatedBy.
-        If login does not currently store UserID,
-        do not send a fake numeric ID.
-      */
-      const createdBy = Number(
-        formData.CreatedBy || currentUserId
+  const hasCommentToSave = Boolean(commentText.trim());
+
+  if (hasCommentToSave && !canAddComment) {
+    throw new Error(
+      "You do not have permission to add comments."
+    );
+  }
+
+    if (!formData.Title?.trim()) {
+      setError("Title is required.");
+      return;
+    }
+
+    if (!formData.CategoryID) {
+      setError("Category is required.");
+      return;
+    }
+
+    if (!formData.Priority) {
+      setError("Priority is required.");
+      return;
+    }
+
+    const createdBy = Number(
+      formData.CreatedBy || currentUserId
+    );
+
+    if (formMode === "new" && createdBy <= 0) {
+      setError(
+        "Logged-in UserID is not available. Please make sure Login stores UserID in localStorage."
       );
+      return;
+    }
 
-      if (formMode === "new" && createdBy <= 0) {
-        setError(
-          "Logged-in UserID is not available. Please make sure Login stores UserID in localStorage."
-        );
-        return;
-      }
+    let result = {};
+    let isStatusChanged = false;
 
-      let response;
-
-      if (formMode === "new") {
-        const payload = {
-          TicketNo: formData.TicketNo || null,
-          Title: formData.Title,
-          Description:
-            formData.Description || null,
-
-          CategoryID: Number(
-            formData.CategoryID
-          ),
-
-          Priority: formData.Priority,
-         
-          CreatedBy: createdBy,
-          AssignBy: createdBy,
-          CreatedDate: formData.CreatedDate || null,
-          CompanyName:
-            formData.CompanyName || null,
-
-          ContactPerson:
-            formData.ContactPerson || null,
-
-          ContactNo:
-            formData.ContactNo || null,
-
-          EmailID:
-            formData.EmailID || null,
-
-          StartDate:
-            formData.StartDate || null,
-
-          EndDate:
-            formData.EndDate || null,
-
-          Problem:
-            formData.Problem || null,
-
-          Remarks:
-            formData.Remarks || null,
-
-          OtherRemarks:
-            formData.OtherRemarks || null,
-      
-          };
-
-        response = await fetch(
-          `${API_BASE_URL}/AddTicket`,
-          {
-            method: "POST",
-            headers: authHeaders,
-            body: JSON.stringify(payload),
-          }
-        );
-          } else {
+    // NEW TICKET
+    if (formMode === "new") {
       const payload = {
-        TicketID: Number(formData.TicketID),
         TicketNo: formData.TicketNo || null,
         Title: formData.Title,
         Description: formData.Description || null,
         CategoryID: Number(formData.CategoryID),
         Priority: formData.Priority,
-        ChangedBy: Number(currentUserId),
+        CreatedBy: createdBy,
+        AssignBy: createdBy,
+        CreatedDate: formData.CreatedDate || null,
         CompanyName: formData.CompanyName || null,
         ContactPerson: formData.ContactPerson || null,
         ContactNo: formData.ContactNo || null,
@@ -1319,42 +1377,155 @@ useEffect(() => {
         OtherRemarks: formData.OtherRemarks || null,
       };
 
-      response = await fetch(
-        `${API_BASE_URL}/UpdateTicket`,
+      const response = await fetch(
+        `${API_BASE_URL}/AddTicket`,
         {
-          method: "PUT",
+          method: "POST",
           headers: authHeaders,
           body: JSON.stringify(payload),
         }
       );
 
+      const responseText = await response.text();
+
+      if (responseText) {
+        try {
+          result = JSON.parse(responseText);
+        } catch {
+          result = {};
+        }
+      }
+
       if (!response.ok) {
-  if (response.status === 403) {
-    throw new Error(
-      "You don't have permission to edit ticket details. Please contact your administrator."
-    );
-  }
+        throw new Error(
+          result?.Message ||
+          result?.message ||
+          "Unable to create ticket."
+        );
+      }
 
-  const errorText = await response.text();
-  let errorResult = {};
+      createDoneRef.current = true;
+    }
 
-  try {
-    errorResult = JSON.parse(errorText);
-  } catch {
-    // Response JSON format mein nahi hai.
-  }
+    // EXISTING TICKET
+    else {
+      isStatusChanged =
+        String(formData.Status || "") !==
+        String(originalStatusRef.current || "");
 
+      // Check status permission
+      if (isStatusChanged && !canChangeStatus) {
+        throw new Error(
+          "You do not have permission to change ticket status."
+        );
+      }
+
+     if (
+  !canEditTicket &&
+  !isStatusChanged &&
+  !(hasCommentToSave && canAddComment)
+) {
   throw new Error(
-    errorResult?.Message ||
-    errorResult?.message ||
-    "Unable to update ticket. Please try again."
+    "You do not have permission to update this ticket."
   );
 }
 
-      // First-time assignment
+      // UPDATE TICKET DETAILS
+      if (canEditTicket) {
+        const payload = {
+          TicketID: Number(formData.TicketID),
+          TicketNo: formData.TicketNo || null,
+          Title: formData.Title,
+          Description: formData.Description || null,
+          CategoryID: Number(formData.CategoryID),
+          Priority: formData.Priority,
+          ChangedBy: Number(currentUserId),
+          CompanyName: formData.CompanyName || null,
+          ContactPerson: formData.ContactPerson || null,
+          ContactNo: formData.ContactNo || null,
+          EmailID: formData.EmailID || null,
+          StartDate: formData.StartDate || null,
+          EndDate: formData.EndDate || null,
+          Problem: formData.Problem || null,
+          Remarks: formData.Remarks || null,
+          OtherRemarks: formData.OtherRemarks || null,
+        };
+
+        const response = await fetch(
+          `${API_BASE_URL}/UpdateTicket`,
+          {
+            method: "PUT",
+            headers: authHeaders,
+            body: JSON.stringify(payload),
+          }
+        );
+
+        const responseText = await response.text();
+        let updateResult = {};
+
+        if (responseText) {
+          try {
+            updateResult = JSON.parse(responseText);
+          } catch {
+            updateResult = {};
+          }
+        }
+
+        if (!response.ok || updateResult?.Status === 0) {
+          throw new Error(
+            updateResult?.Message ||
+            updateResult?.message ||
+            (response.status === 403
+              ? "You don't have permission to edit ticket details."
+              : "Unable to update ticket. Please try again.")
+          );
+        }
+      }
+
+      // CHANGE TICKET STATUS
+      if (isStatusChanged) {
+        const query =
+          `TicketID=${encodeURIComponent(formData.TicketID)}` +
+          `&Status=${encodeURIComponent(formData.Status)}` +
+          `&OldStatus=${encodeURIComponent(originalStatusRef.current || "")}` +
+          `&ChangedBy=${encodeURIComponent(currentUserId || "")}`;
+
+        const statusResponse = await fetch(
+          `${API_BASE_URL}/ChangeStatus?${query}`,
+          {
+            method: "PUT",
+            headers: authHeaders,
+          }
+        );
+
+        const statusText = await statusResponse.text();
+        let statusResult = {};
+
+        if (statusText) {
+          try {
+            statusResult = JSON.parse(statusText);
+          } catch {
+            statusResult = {};
+          }
+        }
+
+        if (!statusResponse.ok || statusResult?.Status === 0) {
+          throw new Error(
+            statusResult?.Message ||
+            statusResult?.message ||
+            (statusResponse.status === 403
+              ? "You do not have permission to change ticket status."
+              : "Unable to change ticket status.")
+          );
+        }
+      }
+
+      // FIRST-TIME ASSIGNMENT
       if (
-        !originalAssignedTo &&
-        formData.AssignedTo
+        String(originalAssignedTo ?? "") !==
+          String(formData.AssignedTo ?? "") &&
+        formData.AssignedTo &&
+        canAssignTicket
       ) {
         const assignResponse = await fetch(
           `${API_BASE_URL}/AssignTicket?TicketID=${encodeURIComponent(
@@ -1370,8 +1541,7 @@ useEffect(() => {
           }
         );
 
-        const assignResult =
-          await assignResponse.json();
+        const assignResult = await assignResponse.json();
 
         if (
           !assignResponse.ok ||
@@ -1379,44 +1549,31 @@ useEffect(() => {
         ) {
           throw new Error(
             assignResult?.Message ||
-              assignResult?.message ||
-              "Unable to assign ticket."
+            assignResult?.message ||
+            "Unable to assign ticket."
           );
         }
       }
     }
-    const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(
-          result?.Message ||
-            result?.message ||
-            "Unable to save ticket."
-        );
-      }
+    await loadTickets();
 
-      setMessage(
-        formMode === "new"
-          ? "Ticket created successfully."
-          : "Ticket updated successfully."
-      );
-
-      await loadTickets();
-
-      /*
-        After creating a new ticket, backend returns TicketID.
-        Open the newly-created ticket in edit mode.
-      */
-
-      let savedTicketID =
+    // GET SAVED TICKET 
+const savedTicketID =
   formMode === "new"
     ? result?.TicketID ?? result?.ticketID
     : formData.TicketID;
 
-if (commentText.trim() && savedTicketID) {
+if (
+  commentText.trim() &&
+  savedTicketID &&
+  canAddComment
+) {
+  const commentToSave = commentText.trim();
+
   const params = new URLSearchParams({
     TicketID: String(savedTicketID),
-    Comment: commentText.trim(),
+    Comment: commentToSave,
     CommentedBy: String(currentUserId),
   });
 
@@ -1428,18 +1585,7 @@ if (commentText.trim() && savedTicketID) {
     }
   );
 
-  const commentResult =
-    await commentResponse.json();
-
-  console.log(
-    "AddTicketComment Status:",
-    commentResponse.status
-  );
-
-  console.log(
-    "AddTicketComment Response:",
-    commentResult
-  );
+  const commentResult = await commentResponse.json();
 
   if (
     !commentResponse.ok ||
@@ -1447,42 +1593,62 @@ if (commentText.trim() && savedTicketID) {
   ) {
     throw new Error(
       commentResult?.Message ||
-        commentResult?.message ||
-        "Unable to save comment."
+      commentResult?.message ||
+      "Unable to save comment."
     );
   }
+
+  // Keep successfully saved comment
+  savedComment =
+    getValue(
+      commentResult?.Data ?? commentResult?.data,
+      "Comment",
+      "comment"
+    ) || commentToSave;
+
+  // Persist comment for this user and ticket
+  localStorage.setItem(
+    `ticketLastComment_${currentUserId}_${savedTicketID}`,
+    savedComment
+  );
 }
-      if (formMode === "new") {
-        const newTicketID =
-          result?.TicketID ??
-          result?.ticketID;
-
-        if (newTicketID) {
-          await loadTicketById(newTicketID);
-        } else {
-          setPage("list");
-        }
+    // RELOAD SAVED TICKET
+    if (formMode === "new") {
+      if (savedTicketID) {
+        await loadTicketById(savedTicketID);
       } else {
-        await loadTicketById(
-          formData.TicketID
-        );
-        
+        setPage("list");
       }
-
-
-    } catch (err) {
-      setError(
-        err.message ||
-          "Unable to save ticket."
-      );
-    } finally {
-      setSaving(false);
+    } else {
+      await loadTicketById(formData.TicketID);
     }
-  };
+     
+    // RESTORE LAST SAVED COMMENT IN TEXTAREA
+if (savedComment) {
+  setCommentText(savedComment);
+}
+    // SUCCESS MESSAGE
+    setMessage(
+      formMode === "new"
+        ? "Ticket created successfully."
+        : !canEditTicket && isStatusChanged
+          ? "Ticket status updated successfully."
+          : "Ticket updated successfully."
+    );
+
+  } catch (err) {
+    setError(
+      err.message || "Unable to save ticket."
+    );
+  } finally {
+    saveLockRef.current = false;
+    setSaving(false);
+  }
+};
 
 const handleAssignTicket = async () => {
-  if (roleName !== "Admin") {
-    window.alert("Only Admin can assign or reassign tickets.");
+  if (!canAssignTicket) {
+    window.alert("You do not have permission to assign or reassign tickets.");
     return;
   }
 
@@ -1537,133 +1703,23 @@ const handleAssignTicket = async () => {
 
     window.alert(
       error?.message ||
-        "Unable to assign ticket."
+      "Unable to assign ticket."
     );
   } finally {
     setAssigning(false);
   }
 };
-
   /* =======================================================
      CHANGE STATUS
   ======================================================= */
 
-  const handleStatusChange = async (newStatus) => {
-    if (formMode === "new") {
-      /*
-        AddTicket automatically creates ticket as Open.
-        We keep the UI value but do not call ChangeStatus
-        before the ticket exists.
-      */
-      handleChange("Status", newStatus);
-      return;
-    }
-
-    const oldStatus = formData.Status;
-
-    if (!newStatus || newStatus === oldStatus) {
-      return;
-    }
-
-    const changedBy = Number(
-      currentUserId ||
-        formData.CreatedBy ||
-        0
-    );
-
-    if (changedBy <= 0) {
-      setError(
-        "Logged-in UserID is not available for status change."
-      );
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setError("");
-      setMessage("");
-
-      const query =
-        `TicketID=${encodeURIComponent(
-          formData.TicketID
-        )}` +
-        `&Status=${encodeURIComponent(
-          newStatus
-        )}` +
-        `&OldStatus=${encodeURIComponent(
-          oldStatus || ""
-        )}` +
-        `&ChangedBy=${encodeURIComponent(
-          changedBy
-        )}`;
-
-      const response = await fetch(
-        `${API_BASE_URL}/ChangeStatus?${query}`,
-        {
-          method: "PUT",
-          headers: authHeaders,
-        }
-      );
-
-     
-const responseText = await response.text();
-
-let result = {};
-
-if (responseText) {
-  try {
-    result = JSON.parse(responseText);
-  } catch {
-    result = {};
-  }
-}
-
-if (!response.ok) {
-  const serverMessage =
-    result?.Message || result?.message;
-
-  if (serverMessage) {
-    throw new Error(serverMessage);
+   const handleStatusChange = (newStatus) => {
+  if (!newStatus || newStatus === formData.Status) {
+    return;
   }
 
-  if (response.status === 401) {
-    throw new Error(
-      "Your session has expired. Please log in again."
-    );
-  }
-
-  if (response.status === 403) {
-    throw new Error(
-      "You are not allowed to change this ticket's status."
-    );
-  }
-
-  throw new Error(
-    "Unable to change the ticket status. Please try again or contact your administrator."
-  );
-}
-      setFormData((prev) => ({
-        ...prev,
-        Status: newStatus,
-      }));
-
-      setMessage(
-        "Ticket status updated successfully."
-      );
-
-      await loadTickets();
-      await loadTicketHistory(
-        formData.TicketID
-      );
-    } catch (err) {
-      setError(
-        err.message ||
-          "Unable to change ticket status."
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+  handleChange("Status", newStatus);
+};
 
   /* =======================================================
      FILTERED TICKETS
@@ -2109,9 +2165,32 @@ const activityItems = useMemo(() => {
 ]);
 
 
-  return (
-    <div className="min-h-screen bg-[#eef3f9] text-[#173b68]">
-      <div className="w-full">
+return (
+  <div className="min-h-screen bg-[#eef3f9] text-[#173b68]">
+
+    {emailToast && (
+      <div
+        role="alert"
+        className={`fixed top-5 right-5 z-[9999]
+          px-5 py-3 rounded-lg shadow-lg
+          text-white flex items-center gap-2
+          ${
+            emailToast.type === "success"
+              ? "bg-green-600"
+              : "bg-red-600"
+          }`}
+      >
+        {emailToast.type === "success" ? (
+          <CheckCircle size={18} />
+        ) : (
+          <AlertCircle size={18} />
+        )}
+
+        <span>{emailToast.text}</span>
+      </div>
+    )}
+
+    <div className="w-full">
 
         {/* =================================================
             LIST PAGE
@@ -2140,7 +2219,9 @@ const activityItems = useMemo(() => {
                   </div>
                 </div>
               </div>            
-{localStorage.getItem("RoleName")?.trim().toLowerCase() === "user" && (
+{!permissionLoading &&
+  permissions.includes("Ticket.Create") && (
+
   <div className="flex items-center gap-2">
     <button
       type="button"
@@ -3096,7 +3177,7 @@ const activityItems = useMemo(() => {
               subtitle="Ticket assignment information"
               icon={<Users size={17} />}
             >
-
+            
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
 
                 <Field label="Assign By">
@@ -3132,18 +3213,18 @@ const activityItems = useMemo(() => {
         );
       }}
       disabled={
-        roleName !== "Admin" ||
+        !canAssignTicket ||
         formMode === "new" ||
         assigning
       }
       className={`${inputClass} ${
-        roleName !== "Admin" || formMode === "new"
+        !canAssignTicket || formMode === "new"
           ? "bg-[#f7f9fb] cursor-not-allowed"
           : "cursor-pointer"
       }`}
     >
       <option value="">
-        Select Support Executive
+        Select 
       </option>
 
       {supportExecutives.map((user) => (
@@ -3159,9 +3240,9 @@ const activityItems = useMemo(() => {
       ))}
     </select>
 
-    {roleName === "Admin" &&
-      formMode === "edit" &&
-      formData.TicketID > 0 && (
+   {canAssignTicket &&
+     formMode === "edit" &&
+     formData.TicketID > 0 && (
         <button
           type="button"
           onClick={handleAssignTicket}
@@ -3189,27 +3270,27 @@ const activityItems = useMemo(() => {
       )}
   </div>
 </Field>
+
 <Field label="Status">
   <SelectBox
-  value={formData.Status || "Open"}
-  onChange={(e) =>
-    handleStatusChange(e.target.value)
-  }
->
-  {!getAllowedStatusOptions(roleName).includes(formData.Status) && (
-    <option value={formData.Status}>
-      Current: {formData.Status}
-    </option>
-  )}
-
-  {getAllowedStatusOptions(roleName).map((status) => (
-    <option key={status} value={status}>
-      {status}
-    </option>
-  ))}
-</SelectBox>
-                </Field>
-
+    value={formData.Status || "Open"}
+    onChange={(e) =>
+      handleStatusChange(e.target.value)
+    }
+    disabled={
+  permissionLoading ||
+  !canChangeStatus ||
+  formMode === "new" ||
+  saving
+}
+  >
+    {statusOptions.map((status) => (
+      <option key={status} value={status}>
+        {status}
+      </option>
+    ))}
+  </SelectBox>
+</Field>
                 <Field label="Entry By">
                   <input
                     value={
@@ -3479,13 +3560,15 @@ const activityItems = useMemo(() => {
                 ACTIVITY / HISTORY
             ================================================== */}
 
-            {formMode === "edit" && (
-  <Section
-    number="07"
-    title="Activity"
-    subtitle="Ticket history"
-    icon={<History size={17} />}
-  >
+{formMode === "edit" &&
+  !permissionLoading &&
+  canViewHistory && (
+    <Section
+      number="07"
+      title="Activity"
+      subtitle="Ticket history"
+      icon={<History size={17} />}
+    >
 
                 {historyLoading ? (
                   <div className="py-8 text-center text-[13px] text-[#8a9bad]">
@@ -3733,6 +3816,7 @@ function SelectBox({
   value,
   onChange,
   children,
+  disabled = false,
 }) {
   return (
     <div className="relative">
@@ -3740,7 +3824,12 @@ function SelectBox({
       <select
         value={value ?? ""}
         onChange={onChange}
-        className={`${inputClass} appearance-none pr-9 cursor-pointer`}
+        disabled={disabled}
+        className={`${inputClass} appearance-none pr-9 ${
+          disabled
+            ? "bg-[#f7f9fb] cursor-not-allowed"
+            : "cursor-pointer"
+        }`}
       >
         {children}
       </select>

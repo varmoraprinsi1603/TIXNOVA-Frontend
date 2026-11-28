@@ -74,7 +74,9 @@ function Login() {
 
       console.log("Login Response:", data);
 
-      if (!response.ok || !data?.token) {
+      const token = data?.token ?? data?.Token;
+
+      if (!response.ok || !token) {
         setMessage(
           data?.message ||
             data?.Message ||
@@ -89,7 +91,7 @@ function Login() {
         data?.Data ||
         {};
 
-      localStorage.setItem("token", data.token);
+      localStorage.setItem("token", token);
 
       localStorage.setItem(
         "UserID",

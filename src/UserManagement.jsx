@@ -5,8 +5,20 @@ function UserManagement() {
 
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
-
   const [selectedUser, setSelectedUser] = useState(null);
+
+  // =========================================================
+  // USER MANAGEMENT PERMISSIONS
+  // =========================================================
+
+  const [permissionLoading, setPermissionLoading] = useState(true);
+
+  const [canViewUsers, setCanViewUsers] = useState(false);
+  const [canCreateUser, setCanCreateUser] = useState(false);
+  const [canEditUser, setCanEditUser] = useState(false);
+  const [canDeactivateUser, setCanDeactivateUser] = useState(false);
+  const [canManageUserPermissions, setCanManageUserPermissions] =
+    useState(false);
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -25,7 +37,6 @@ function UserManagement() {
     UserID: 0,
     UserName: "",
     Password: "",
-
     EmailID: "",
     Mobile: "",
     RoleID: "",
@@ -61,7 +72,6 @@ function UserManagement() {
 
   // =========================================================
   // RESPONSE DATA HELPER
-  // Backend JSON can come as Data/data
   // =========================================================
 
   const getResponseData = (result) => {
@@ -127,9 +137,7 @@ function UserManagement() {
       setUsers([]);
       setSelectedUser(null);
 
-      setError(
-        err.message || "Unable to load users."
-      );
+      setError(err.message || "Unable to load users.");
     } finally {
       setLoading(false);
     }
@@ -172,73 +180,146 @@ function UserManagement() {
 
       setRoles([]);
 
-      setError(
-        err.message || "Unable to load roles."
-      );
+      setError(err.message || "Unable to load roles.");
     }
   };
 
   // =========================================================
-  // INITIAL LOAD
+  // LOAD MY PERMISSIONS
   // =========================================================
 
   useEffect(() => {
-    getUserList();
-    getRoles();
+    const loadMyPermissions = async () => {
+      const roleName = (
+        localStorage.getItem("RoleName") || ""
+      ).trim().toLowerCase();
+
+      // Admin bypass
+      if (roleName === "admin") {
+        setCanViewUsers(true);
+        setCanCreateUser(true);
+        setCanEditUser(true);
+        setCanDeactivateUser(true);
+        setCanManageUserPermissions(true);
+
+        await getUserList();
+        await getRoles();
+
+        setPermissionLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/GetMyPermissions`,
+          {
+            method: "GET",
+            headers: getHeaders(),
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || result?.Status === 0) {
+          throw new Error("Unable to load permissions.");
+        }
+
+        const permissions = getResponseData(result) || [];
+
+        const hasPermission = (permissionKey) => {
+          const permission = permissions.find(
+            (p) =>
+              (p.PermissionKey ?? p.permissionKey) === permissionKey
+          );
+
+          const allowed =
+            permission?.IsAllowed ?? permission?.isAllowed;
+
+          return allowed === true || allowed === 1;
+        };
+
+        const view = hasPermission("User.View");
+        const create = hasPermission("User.Create");
+        const edit = hasPermission("User.Edit");
+        const deactivate = hasPermission("User.Deactivate");
+
+        const managePermissions = hasPermission(
+          "User.ManagePermissions"
+        );
+
+        setCanViewUsers(view);
+        setCanCreateUser(create);
+        setCanEditUser(edit);
+        setCanDeactivateUser(deactivate);
+        setCanManageUserPermissions(managePermissions);
+
+        // User list requires View permission
+        if (view) {
+          await getUserList();
+        }
+
+        // Role dropdown is needed for Create,
+        // or for Edit when View is also allowed.
+        if (create || (view && edit)) {
+          await getRoles();
+        }
+      } catch (err) {
+        console.error("User Permission Error:", err);
+        setError(err.message || "Unable to load permissions.");
+      } finally {
+        setPermissionLoading(false);
+      }
+    };
+
+    loadMyPermissions();
   }, []);
 
   // =========================================================
   // FILTERED USERS
   // =========================================================
 
- const filteredUsers = useMemo(() => {
-  const searchValue = search.trim().toLowerCase();
+  const filteredUsers = useMemo(() => {
+    const searchValue = search.trim().toLowerCase();
 
-  return users.filter((user) => {
-    const loginName =
-      user.UserName ?? user.userName ?? "";
+    return users.filter((user) => {
+      const loginName =
+        user.UserName ?? user.userName ?? "";
 
-    const email =
-      user.EmailID ?? user.emailID ?? "";
+      const email =
+        user.EmailID ?? user.emailID ?? "";
 
-    const mobile =
-      user.Mobile ?? user.mobile ?? "";
+      const mobile =
+        user.Mobile ?? user.mobile ?? "";
 
-    const userRoleID =
-      user.RoleID ?? user.roleID;
+      const userRoleID =
+        user.RoleID ?? user.roleID;
 
-    const isActive =
-      user.IsActive ?? user.isActive;
+      const isActive =
+        user.IsActive ?? user.isActive;
 
-    const matchesSearch =
-      !searchValue ||
-      String(loginName).toLowerCase().includes(searchValue) ||
-      String(email).toLowerCase().includes(searchValue) ||
-      String(mobile).toLowerCase().includes(searchValue);
+      const matchesSearch =
+        !searchValue ||
+        String(loginName).toLowerCase().includes(searchValue) ||
+        String(email).toLowerCase().includes(searchValue) ||
+        String(mobile).toLowerCase().includes(searchValue);
 
-    const matchesRole =
-      !roleFilter ||
-      String(userRoleID) === String(roleFilter);
+      const matchesRole =
+        !roleFilter ||
+        String(userRoleID) === String(roleFilter);
 
-    const matchesStatus =
-      !statusFilter ||
-      (statusFilter === "Active" &&
-        isActive === true) ||
-      (statusFilter === "Inactive" &&
-        isActive === false);
+      const matchesStatus =
+        !statusFilter ||
+        (statusFilter === "Active" && isActive === true) ||
+        (statusFilter === "Inactive" && isActive === false);
 
-    return (
-      matchesSearch &&
-      matchesRole &&
-      matchesStatus
-    );
-  });
-}, [
-  users,
-  search,
-  roleFilter,
-  statusFilter,
-]);
+      return (
+        matchesSearch &&
+        matchesRole &&
+        matchesStatus
+      );
+    });
+  }, [users, search, roleFilter, statusFilter]);
+
   // =========================================================
   // COUNTS
   // =========================================================
@@ -285,7 +366,6 @@ function UserManagement() {
       UserID: 0,
       UserName: "",
       Password: "",
-      
       EmailID: "",
       Mobile: "",
       RoleID:
@@ -333,9 +413,7 @@ function UserManagement() {
       const data = getResponseData(result);
 
       if (!data) {
-        throw new Error(
-          "User data not found."
-        );
+        throw new Error("User data not found.");
       }
 
       setEditingUser(true);
@@ -374,15 +452,9 @@ function UserManagement() {
 
       setShowPanel(true);
     } catch (err) {
-      console.error(
-        "GetUserByID Error:",
-        err
-      );
+      console.error("GetUserByID Error:", err);
 
-      setError(
-        err.message ||
-          "Unable to load user."
-      );
+      setError(err.message || "Unable to load user.");
     }
   };
 
@@ -415,17 +487,13 @@ function UserManagement() {
     const payload = {
       UserName: formData.UserName,
       Password: formData.Password,
-      
       EmailID: formData.EmailID,
       Mobile: formData.Mobile,
       RoleID: Number(formData.RoleID),
       IsActive: formData.IsActive,
     };
 
-    console.log(
-      "AddUser Payload:",
-      payload
-    );
+    console.log("AddUser Payload:", payload);
 
     const response = await fetch(
       `${API_BASE}/AddUser`,
@@ -438,10 +506,7 @@ function UserManagement() {
 
     const result = await response.json();
 
-    console.log(
-      "AddUser Response:",
-      result
-    );
+    console.log("AddUser Response:", result);
 
     if (!response.ok) {
       throw new Error(
@@ -463,17 +528,13 @@ function UserManagement() {
       UserID: Number(formData.UserID),
       UserName: formData.UserName,
       Password: formData.Password,
-      
       EmailID: formData.EmailID,
       Mobile: formData.Mobile,
       RoleID: Number(formData.RoleID),
       IsActive: formData.IsActive,
     };
 
-    console.log(
-      "UpdateUser Payload:",
-      payload
-    );
+    console.log("UpdateUser Payload:", payload);
 
     const response = await fetch(
       `${API_BASE}/UpdateUser`,
@@ -486,10 +547,7 @@ function UserManagement() {
 
     const result = await response.json();
 
-    console.log(
-      "UpdateUser Response:",
-      result
-    );
+    console.log("UpdateUser Response:", result);
 
     if (!response.ok) {
       throw new Error(
@@ -531,9 +589,7 @@ function UserManagement() {
     }
 
     if (!formData.RoleID) {
-      setError(
-        "Please select a role."
-      );
+      setError("Please select a role.");
       return;
     }
 
@@ -543,15 +599,11 @@ function UserManagement() {
       if (editingUser) {
         await updateUser();
 
-        setMessage(
-          "User updated successfully."
-        );
+        setMessage("User updated successfully.");
       } else {
         await addUser();
 
-        setMessage(
-          "User created successfully."
-        );
+        setMessage("User created successfully.");
       }
 
       setShowPanel(false);
@@ -560,10 +612,7 @@ function UserManagement() {
     } catch (err) {
       console.error(err);
 
-      setError(
-        err.message ||
-          "Something went wrong."
-      );
+      setError(err.message || "Something went wrong.");
     } finally {
       setSaving(false);
     }
@@ -579,10 +628,9 @@ function UserManagement() {
       user.userName ??
       "this user";
 
-    const confirmDeactivate =
-      window.confirm(
-        `Are you sure you want to deactivate "${userName}"?`
-      );
+    const confirmDeactivate = window.confirm(
+      `Are you sure you want to deactivate "${userName}"?`
+    );
 
     if (!confirmDeactivate) {
       return;
@@ -605,10 +653,7 @@ function UserManagement() {
 
       const result = await response.json();
 
-      console.log(
-        "DeactivateUser Response:",
-        result
-      );
+      console.log("DeactivateUser Response:", result);
 
       if (!response.ok) {
         throw new Error(
@@ -618,21 +663,13 @@ function UserManagement() {
         );
       }
 
-      setMessage(
-        "User deactivated successfully."
-      );
+      setMessage("User deactivated successfully.");
 
       await getUserList();
     } catch (err) {
-      console.error(
-        "Deactivate Error:",
-        err
-      );
+      console.error("Deactivate Error:", err);
 
-      setError(
-        err.message ||
-          "Unable to deactivate user."
-      );
+      setError(err.message || "Unable to deactivate user.");
     }
   };
 
@@ -646,6 +683,10 @@ function UserManagement() {
     setStatusFilter("");
   };
 
+  // =========================================================
+  // UI
+  // =========================================================
+
   return (
     <div className="min-h-[calc(100vh-50px)] bg-[#eef1f5] p-4 font-sans text-[#202833]">
 
@@ -654,7 +695,6 @@ function UserManagement() {
       ====================================================== */}
 
       <div className="mb-4 flex items-center justify-between">
-
         <div>
           <h1 className="text-[20px] font-bold tracking-wide text-[#202833]">
             USER MANAGEMENT
@@ -665,15 +705,16 @@ function UserManagement() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openNewUser}
-          className="flex h-[38px] items-center gap-1.5 rounded bg-[#34495e] px-4 text-[12px] font-semibold text-white transition hover:bg-[#26394b]"
-        >
-          <span className="text-[17px]">＋</span>
-          New User
-        </button>
-
+        {canCreateUser && (
+          <button
+            type="button"
+            onClick={openNewUser}
+            className="flex h-[38px] items-center gap-1.5 rounded bg-[#34495e] px-4 text-[12px] font-semibold text-white transition hover:bg-[#26394b]"
+          >
+            <span className="text-[17px]">＋</span>
+            New User
+          </button>
+        )}
       </div>
 
       {/* =====================================================
@@ -693,500 +734,472 @@ function UserManagement() {
       )}
 
       {/* =====================================================
-          SUMMARY
+          PERMISSION CHECK + USER VIEW
       ====================================================== */}
 
-      <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-
-        <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
-
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-[#edf1f4] text-[18px] text-[#34495e]">
-            👥
-          </div>
-
-          <div>
-            <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
-              TOTAL USERS
-            </div>
-
-            <div className="text-[20px] font-bold text-[#273746]">
-              {totalUsers}
-            </div>
-          </div>
-
+      {permissionLoading ? (
+        <div className="rounded border border-[#dce1e6] bg-white p-8 text-center text-[12px] text-[#66717b]">
+          Checking permissions...
         </div>
+      ) : canViewUsers ? (
+        <>
+          {/* =====================================================
+              SUMMARY
+          ====================================================== */}
 
-        <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
+          <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
 
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-[#edf4ef] text-[17px] text-[#3f6f55]">
-            ●
-          </div>
+            <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded bg-[#edf1f4] text-[18px] text-[#34495e]">
+                👥
+              </div>
 
-          <div>
-            <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
-              ACTIVE
+              <div>
+                <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
+                  TOTAL USERS
+                </div>
+
+                <div className="text-[20px] font-bold text-[#273746]">
+                  {totalUsers}
+                </div>
+              </div>
             </div>
 
-            <div className="text-[20px] font-bold text-[#273746]">
-              {activeUsers}
-            </div>
-          </div>
+            <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded bg-[#edf4ef] text-[17px] text-[#3f6f55]">
+                ●
+              </div>
 
-        </div>
+              <div>
+                <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
+                  ACTIVE
+                </div>
 
-        <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
-
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f7eeee] text-[17px] text-[#a15b5b]">
-            ●
-          </div>
-
-          <div>
-            <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
-              INACTIVE
+                <div className="text-[20px] font-bold text-[#273746]">
+                  {activeUsers}
+                </div>
+              </div>
             </div>
 
-            <div className="text-[20px] font-bold text-[#273746]">
-              {inactiveUsers}
+            <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f7eeee] text-[17px] text-[#a15b5b]">
+                ●
+              </div>
+
+              <div>
+                <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
+                  INACTIVE
+                </div>
+
+                <div className="text-[20px] font-bold text-[#273746]">
+                  {inactiveUsers}
+                </div>
+              </div>
             </div>
+
           </div>
 
-        </div>
+          {/* =====================================================
+              FILTER BAR
+          ====================================================== */}
 
-      </div>
+          <div className="mb-3 flex flex-col gap-2 rounded border border-[#dce1e6] bg-white p-2 md:flex-row">
 
-      {/* =====================================================
-          FILTER BAR
-      ====================================================== */}
+            <div className="flex h-7 flex-1 items-center rounded border border-[#d4d9de] px-2.5">
+              <span className="mr-2 text-[18px] text-[#8a949e]">
+                ⌕
+              </span>
 
-      <div className="mb-3 flex flex-col gap-2 rounded border border-[#dce1e6] bg-white p-2 md:flex-row">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) =>
+                  setSearch(e.target.value)
+                }
+                placeholder="Search user, username, email or mobile..."
+                className="w-full border-0 bg-transparent text-[12px] outline-none placeholder:text-[#9aa2a9]"
+              />
+            </div>
 
-        <div className="flex h-7 flex-1 items-center rounded border border-[#d4d9de] px-2.5">
-
-          <span className="mr-2 text-[18px] text-[#8a949e]">
-            ⌕
-          </span>
-
-          <input
-            type="text"
-            value={search}
-            onChange={(e) =>
-              setSearch(e.target.value)
-            }
-            placeholder="Search user, username, email or mobile..."
-            className="w-full border-0 bg-transparent text-[12px] outline-none placeholder:text-[#9aa2a9]"
-          />
-
-        </div>
-
-        <select
-          value={roleFilter}
-          onChange={(e) =>
-            setRoleFilter(e.target.value)
-          }
-          className="h-7 min-w-[150px] rounded border border-[#d4d9de] bg-white px-2 text-[12px] text-[#394652] outline-none focus:border-[#52718f]"
-        >
-          <option value="">
-            All Roles
-          </option>
-
-          {roles.map((role) => (
-            <option
-              key={
-                role.RoleID ??
-                role.roleID
+            <select
+              value={roleFilter}
+              onChange={(e) =>
+                setRoleFilter(e.target.value)
               }
-              value={
-                role.RoleID ??
-                role.roleID
-              }
+              className="h-7 min-w-[150px] rounded border border-[#d4d9de] bg-white px-2 text-[12px] text-[#394652] outline-none focus:border-[#52718f]"
             >
-              {role.RoleName ??
-                role.roleName}
-            </option>
-          ))}
-        </select>
+              <option value="">
+                All Roles
+              </option>
 
-        <select
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value)
-          }
-          className="h-7 min-w-[145px] rounded border border-[#d4d9de] bg-white px-2 text-[12px] text-[#394652] outline-none focus:border-[#52718f]"
-        >
-          <option value="">
-            All Status
-          </option>
+              {roles.map((role) => (
+                <option
+                  key={role.RoleID ?? role.roleID}
+                  value={role.RoleID ?? role.roleID}
+                >
+                  {role.RoleName ?? role.roleName}
+                </option>
+              ))}
+            </select>
 
-          <option value="Active">
-            Active
-          </option>
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value)
+              }
+              className="h-7 min-w-[145px] rounded border border-[#d4d9de] bg-white px-2 text-[12px] text-[#394652] outline-none focus:border-[#52718f]"
+            >
+              <option value="">
+                All Status
+              </option>
 
-          <option value="Inactive">
-            Inactive
-          </option>
-        </select>
+              <option value="Active">
+                Active
+              </option>
 
-        {(search ||
-          roleFilter ||
-          statusFilter) && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="h-8 rounded border border-[#d4d9de] bg-white px-3 text-[11px] font-semibold text-[#66717b] hover:bg-[#f4f5f6]"
-          >
-            Clear
-          </button>
-        )}
+              <option value="Inactive">
+                Inactive
+              </option>
+            </select>
 
-      </div>
-
-      {/* =====================================================
-          MAIN WORKSPACE
-      ====================================================== */}
-
-      <div className="grid min-h-[540px] grid-cols-1 overflow-hidden rounded border border-[#d7dde2] bg-white lg:grid-cols-[390px_1fr]">
-
-        {/* ===================================================
-            USER LIST
-        ==================================================== */}
-
-        <div className="border-b border-[#dfe4e8] bg-[#f8f9fa] lg:border-b-0 lg:border-r">
-
-          <div className="flex h-12 items-center justify-between border-b border-[#dfe4e8] px-4">
-
-            <span className="text-[11px] font-bold tracking-wider text-[#56616b]">
-              USERS
-            </span>
-
-            <span className="rounded-full bg-[#34495e] px-2 py-0.5 text-[10px] text-white">
-              {filteredUsers.length}
-            </span>
+            {(search || roleFilter || statusFilter) && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="h-8 rounded border border-[#d4d9de] bg-white px-3 text-[11px] font-semibold text-[#66717b] hover:bg-[#f4f5f6]"
+              >
+                Clear
+              </button>
+            )}
 
           </div>
 
-          <div className="max-h-[540px] overflow-y-auto p-2">
+          {/* =====================================================
+              MAIN WORKSPACE
+          ====================================================== */}
 
-            {loading ? (
-              <div className="py-10 text-center text-[12px] text-[#8b949d]">
-                Loading users...
+          <div className="grid min-h-[540px] grid-cols-1 overflow-hidden rounded border border-[#d7dde2] bg-white lg:grid-cols-[390px_1fr]">
+
+            {/* ===================================================
+                USER LIST
+            ==================================================== */}
+
+            <div className="border-b border-[#dfe4e8] bg-[#f8f9fa] lg:border-b-0 lg:border-r">
+
+              <div className="flex h-12 items-center justify-between border-b border-[#dfe4e8] px-4">
+                <span className="text-[11px] font-bold tracking-wider text-[#56616b]">
+                  USERS
+                </span>
+
+                <span className="rounded-full bg-[#34495e] px-2 py-0.5 text-[10px] text-white">
+                  {filteredUsers.length}
+                </span>
               </div>
-            ) : filteredUsers.length === 0 ? (
-              <div className="py-10 text-center text-[12px] text-[#8b949d]">
-                No users found.
-              </div>
-            ) : (
-              filteredUsers.map((user) => {
 
-                const userID =
-                  user.UserID ??
-                  user.userID;
+              <div className="max-h-[540px] overflow-y-auto p-2">
 
-                const loginName =
-                  user.UserName ??
-                  user.userName ??
-                  "";
+                {loading ? (
+                  <div className="py-10 text-center text-[12px] text-[#8b949d]">
+                    Loading users...
+                  </div>
+                ) : filteredUsers.length === 0 ? (
+                  <div className="py-10 text-center text-[12px] text-[#8b949d]">
+                    No users found.
+                  </div>
+                ) : (
+                  filteredUsers.map((user) => {
+                    const userID =
+                      user.UserID ?? user.userID;
 
-                const roleName =
-                  user.RoleName ??
-                  user.roleName ??
-                  "-";
+                    const loginName =
+                      user.UserName ??
+                      user.userName ??
+                      "";
 
-                const isActive =
-                  user.IsActive ??
-                  user.isActive;
+                    const roleName =
+                      user.RoleName ??
+                      user.roleName ??
+                      "-";
 
-                const isSelected =
-                  selectedUser &&
-                  Number(
-                    selectedUser.UserID ??
-                      selectedUser.userID
-                  ) === Number(userID);
+                    const isActive =
+                      user.IsActive ??
+                      user.isActive;
 
-                return (
-                  <button
-                    type="button"
-                    key={userID}
-                    onClick={() =>
-                      setSelectedUser(user)
-                    }
-                    className={`mb-1 flex w-full items-center gap-2.5 rounded border p-2.5 text-left transition ${
-                      isSelected
-                        ? "border-[#cbd3da] bg-white shadow-sm"
-                        : "border-transparent hover:bg-[#eef2f5]"
-                    }`}
-                  >
+                    const isSelected =
+                      selectedUser &&
+                      Number(
+                        selectedUser.UserID ??
+                          selectedUser.userID
+                      ) === Number(userID);
 
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#34495e] text-[12px] font-bold text-white">
-                      {getInitials(loginName)}
-                    </div>
+                    return (
+                      <button
+                        type="button"
+                        key={userID}
+                        onClick={() =>
+                          setSelectedUser(user)
+                        }
+                        className={`mb-1 flex w-full items-center gap-2.5 rounded border p-2.5 text-left transition ${
+                          isSelected
+                            ? "border-[#cbd3da] bg-white shadow-sm"
+                            : "border-transparent hover:bg-[#eef2f5]"
+                        }`}
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#34495e] text-[12px] font-bold text-white">
+                          {getInitials(loginName)}
+                        </div>
 
-                    <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1">
+                          <div className="mt-0.5 truncate text-[12px] font-semibold text-[#35424e]">
+                            {loginName || "-"}
+                          </div>
 
-                       <div className="mt-0.5 truncate text-[12px] font-semibold text-[#35424e]">
-                         {loginName || "-"}
-                       </div>
-                       
-                      <div className="mt-1.5 flex items-center gap-2">
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <span className="text-[10px] text-[#69747e]">
+                              {roleName}
+                            </span>
 
-                        <span className="text-[10px] text-[#69747e]">
-                          {roleName}
+                            <span
+                              className={`text-[10px] font-semibold ${
+                                isActive
+                                  ? "text-[#3f6f55]"
+                                  : "text-[#a15b5b]"
+                              }`}
+                            >
+                              ●{" "}
+                              {isActive
+                                ? "Active"
+                                : "Inactive"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <span className="text-[20px] text-[#a2aab1]">
+                          ›
                         </span>
+                      </button>
+                    );
+                  })
+                )}
 
-                        <span
-                          className={`text-[10px] font-semibold ${
-                            isActive
+              </div>
+            </div>
+
+            {/* ===================================================
+                USER DETAIL
+            ==================================================== */}
+
+            <div className="bg-white">
+
+              {!selectedUser ? (
+                <div className="flex min-h-[540px] flex-col items-center justify-center text-[#8d969f]">
+                  <div className="text-[38px]">
+                    👤
+                  </div>
+
+                  <h3 className="mt-3 text-[15px] font-semibold text-[#56616b]">
+                    No User Selected
+                  </h3>
+
+                  <p className="mt-1 text-[12px]">
+                    Select a user from the list.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* PROFILE HEADER */}
+
+                  <div className="flex flex-col justify-between gap-4 border-b border-[#e0e4e7] p-5 md:flex-row md:items-center">
+
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-[#34495e] text-[16px] font-bold text-white">
+                        {getInitials(
+                          selectedUser.UserName ??
+                            selectedUser.userName ??
+                            ""
+                        )}
+                      </div>
+
+                      <div>
+                        <h2 className="text-[18px] font-bold text-[#273746]">
+                          {selectedUser.UserName ??
+                            selectedUser.userName ??
+                            "-"}
+                        </h2>
+
+                        <div
+                          className={`mt-1 text-[10px] font-semibold ${
+                            (selectedUser.IsActive ??
+                              selectedUser.isActive)
                               ? "text-[#3f6f55]"
                               : "text-[#a15b5b]"
                           }`}
                         >
                           ●{" "}
-                          {isActive
+                          {(selectedUser.IsActive ??
+                            selectedUser.isActive)
+                            ? "Active Account"
+                            : "Inactive Account"}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+
+                      {canViewUsers && canEditUser && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditUser(selectedUser)
+                          }
+                          className="h-8 rounded border border-[#34495e] bg-white px-3 text-[11px] font-semibold text-[#34495e] hover:bg-[#f3f5f6]"
+                        >
+                          Edit
+                        </button>
+                      )}
+
+                      {canViewUsers &&
+                        canDeactivateUser &&
+                        (selectedUser.IsActive ??
+                          selectedUser.isActive) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeactivate(selectedUser)
+                            }
+                            className="h-8 rounded border border-[#d8b8b8] bg-[#fff8f8] px-3 text-[11px] font-semibold text-[#a15b5b] hover:bg-[#fff0f0]"
+                          >
+                            Deactivate
+                          </button>
+                        )}
+
+                    </div>
+                  </div>
+
+                  {/* INFORMATION */}
+
+                  <div className="border-b border-[#e7eaed] p-5">
+
+                    <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
+                      USER INFORMATION
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+
+                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+                          USERNAME
+                        </div>
+
+                        <div className="text-[12px] font-semibold text-[#35424e]">
+                          {selectedUser.UserName ??
+                            selectedUser.userName ??
+                            "-"}
+                        </div>
+                      </div>
+
+                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+                          EMAIL ADDRESS
+                        </div>
+
+                        <div className="break-all text-[12px] font-semibold text-[#35424e]">
+                          {selectedUser.EmailID ??
+                            selectedUser.emailID ??
+                            "-"}
+                        </div>
+                      </div>
+
+                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+                          MOBILE NUMBER
+                        </div>
+
+                        <div className="text-[12px] font-semibold text-[#35424e]">
+                          {selectedUser.Mobile ??
+                            selectedUser.mobile ??
+                            "-"}
+                        </div>
+                      </div>
+
+                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+                          ROLE
+                        </div>
+
+                        <div className="text-[12px] font-semibold text-[#35424e]">
+                          {selectedUser.RoleName ??
+                            selectedUser.roleName ??
+                            "-"}
+                        </div>
+                      </div>
+
+                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+                          ACCOUNT STATUS
+                        </div>
+
+                        <div
+                          className={`text-[12px] font-semibold ${
+                            (selectedUser.IsActive ??
+                              selectedUser.isActive)
+                              ? "text-[#3f6f55]"
+                              : "text-[#a15b5b]"
+                          }`}
+                        >
+                          ●{" "}
+                          {(selectedUser.IsActive ??
+                            selectedUser.isActive)
                             ? "Active"
                             : "Inactive"}
-                        </span>
-
+                        </div>
                       </div>
 
                     </div>
+                  </div>
 
-                    <span className="text-[20px] text-[#a2aab1]">
-                      ›
-                    </span>
+                  {/* ROLE */}
 
-                  </button>
-                );
-              })
-            )}
+                  <div className="p-5">
+                    <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
+                      ACCOUNT ROLE
+                    </div>
 
-          </div>
+                    <div className="flex items-center gap-3 rounded border border-[#dfe4e8] p-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded bg-[#34495e] text-[12px] font-bold text-white">
+                        {getInitials(
+                          selectedUser.RoleName ??
+                            selectedUser.roleName ??
+                            "R"
+                        )}
+                      </div>
 
-        </div>
+                      <div>
+                        <div className="text-[12px] font-bold text-[#35424e]">
+                          {selectedUser.RoleName ??
+                            selectedUser.roleName ??
+                            "-"}
+                        </div>
 
-        {/* ===================================================
-            USER DETAIL
-        ==================================================== */}
-
-        <div className="bg-white">
-
-          {!selectedUser ? (
-            <div className="flex min-h-[540px] flex-col items-center justify-center text-[#8d969f]">
-
-              <div className="text-[38px]">
-                👤
-              </div>
-
-              <h3 className="mt-3 text-[15px] font-semibold text-[#56616b]">
-                No User Selected
-              </h3>
-
-              <p className="mt-1 text-[12px]">
-                Select a user from the list.
-              </p>
+                        <div className="mt-0.5 text-[10px] text-[#8a949d]">
+                          Role assigned to this system user.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
 
             </div>
-          ) : (
-            <>
-
-              {/* PROFILE HEADER */}
-
-              <div className="flex flex-col justify-between gap-4 border-b border-[#e0e4e7] p-5 md:flex-row md:items-center">
-
-                <div className="flex items-center gap-3">
-
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-[#34495e] text-[16px] font-bold text-white">
-                    {getInitials(
-                        selectedUser.UserName ??
-                          selectedUser.userName ??
-                         ""
-                    )}
-                  </div>
-
-                  <div>
-
-                    <h2 className="text-[18px] font-bold text-[#273746]">
-                      {selectedUser.UserName ??
-                       selectedUser.userName ??
-                       "-"}
-                    </h2>
-
-                    <div
-                      className={`mt-1 text-[10px] font-semibold ${
-                        (selectedUser.IsActive ??
-                          selectedUser.isActive)
-                          ? "text-[#3f6f55]"
-                          : "text-[#a15b5b]"
-                      }`}
-                    >
-                      ●{" "}
-                      {(selectedUser.IsActive ??
-                        selectedUser.isActive)
-                        ? "Active Account"
-                        : "Inactive Account"}
-                    </div>
-
-                  </div>
-
-                </div>
-
-                <div className="flex gap-2">
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openEditUser(
-                        selectedUser
-                      )
-                    }
-                    className="h-8 rounded border border-[#34495e] bg-white px-3 text-[11px] font-semibold text-[#34495e] hover:bg-[#f3f5f6]"
-                  >
-                    Edit
-                  </button>
-
-                  {(selectedUser.IsActive ??
-                    selectedUser.isActive) && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleDeactivate(
-                          selectedUser
-                        )
-                      }
-                      className="h-8 rounded border border-[#d8b8b8] bg-[#fff8f8] px-3 text-[11px] font-semibold text-[#a15b5b] hover:bg-[#fff0f0]"
-                    >
-                      Deactivate
-                    </button>
-                  )}
-
-                </div>
-
-              </div>
-
-              
-              {/* INFORMATION */}
-
-              <div className="border-b border-[#e7eaed] p-5">
-
-                <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
-                  USER INFORMATION
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-
-                  <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                    <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                      USERNAME
-                    </div>
-
-                    <div className="text-[12px] font-semibold text-[#35424e]">
-                      {selectedUser.UserName ??
-                        selectedUser.userName ??
-                        "-"}
-                    </div>
-                  </div>
-
-                  <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                    <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                      EMAIL ADDRESS
-                    </div>
-
-                    <div className="break-all text-[12px] font-semibold text-[#35424e]">
-                      {selectedUser.EmailID ??
-                        selectedUser.emailID ??
-                        "-"}
-                    </div>
-                  </div>
-
-                  <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                    <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                      MOBILE NUMBER
-                    </div>
-
-                    <div className="text-[12px] font-semibold text-[#35424e]">
-                      {selectedUser.Mobile ??
-                        selectedUser.mobile ??
-                        "-"}
-                    </div>
-                  </div>
-
-                  <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                    <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                      ROLE
-                    </div>
-
-                    <div className="text-[12px] font-semibold text-[#35424e]">
-                      {selectedUser.RoleName ??
-                        selectedUser.roleName ??
-                        "-"}
-                    </div>
-                  </div>
-
-                  <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                    <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                      ACCOUNT STATUS
-                    </div>
-
-                    <div
-                      className={`text-[12px] font-semibold ${
-                        (selectedUser.IsActive ??
-                          selectedUser.isActive)
-                          ? "text-[#3f6f55]"
-                          : "text-[#a15b5b]"
-                      }`}
-                    >
-                      ●{" "}
-                      {(selectedUser.IsActive ??
-                        selectedUser.isActive)
-                        ? "Active"
-                        : "Inactive"}
-                    </div>
-                  </div>
-
-                </div>
-
-              </div>
-
-              {/* ROLE */}
-
-              <div className="p-5">
-
-                <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
-                  ACCOUNT ROLE
-                </div>
-
-                <div className="flex items-center gap-3 rounded border border-[#dfe4e8] p-3">
-
-                  <div className="flex h-9 w-9 items-center justify-center rounded bg-[#34495e] text-[12px] font-bold text-white">
-                    {getInitials(
-                      selectedUser.RoleName ??
-                        selectedUser.roleName ??
-                        "R"
-                    )}
-                  </div>
-
-                  <div>
-
-                    <div className="text-[12px] font-bold text-[#35424e]">
-                      {selectedUser.RoleName ??
-                        selectedUser.roleName ??
-                        "-"}
-                    </div>
-
-                    <div className="mt-0.5 text-[10px] text-[#8a949d]">
-                      Role assigned to this system user.
-                    </div>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </>
-          )}
-
+          </div>
+        </>
+      ) : (
+        <div className="rounded border border-[#dce1e6] bg-white p-8 text-center text-[12px] text-[#66717b]">
+          {canCreateUser
+            ? "User list is hidden because you do not have View Users permission. You can still create a new user."
+            : "You need View Users permission to see the user list and manage existing users."}
         </div>
-
-      </div>
+      )}
 
       {/* =====================================================
           NEW / EDIT SIDE PANEL
@@ -1211,9 +1224,7 @@ function UserManagement() {
             {/* PANEL HEADER */}
 
             <div className="flex items-center justify-between border-b border-[#e0e4e7] p-4">
-
               <div>
-
                 <div className="text-[14px] font-bold tracking-wide text-[#273746]">
                   {editingUser
                     ? "EDIT USER"
@@ -1225,7 +1236,6 @@ function UserManagement() {
                     ? "Update user information"
                     : "Create a new system user"}
                 </div>
-
               </div>
 
               <button
@@ -1238,7 +1248,6 @@ function UserManagement() {
               >
                 ×
               </button>
-
             </div>
 
             {/* FORM */}
@@ -1253,7 +1262,6 @@ function UserManagement() {
                 {/* USERNAME */}
 
                 <div className="mb-3">
-
                   <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
                     USERNAME{" "}
                     <span className="text-[#a15b5b]">
@@ -1269,47 +1277,43 @@ function UserManagement() {
                     placeholder="Enter username"
                     className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
                   />
-
                 </div>
-                
+
                 {/* PASSWORD */}
 
-               <div className="mb-3">
+                <div className="mb-3">
+                  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+                    PASSWORD
+                    {!editingUser && (
+                      <span className="text-[#a15b5b]">
+                        {" "}*
+                      </span>
+                    )}
+                  </label>
 
-  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
-    PASSWORD
-    {!editingUser && (
-      <span className="text-[#a15b5b]">
-        {" "}*
-      </span>
-    )}
-  </label>
+                  <input
+                    type="password"
+                    name="Password"
+                    value={formData.Password}
+                    onChange={handleChange}
+                    placeholder={
+                      editingUser
+                        ? "Enter new password (optional)"
+                        : "Enter password"
+                    }
+                    className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
+                  />
 
-  <input
-    type="password"
-    name="Password"
-    value={formData.Password}
-    onChange={handleChange}
-    placeholder={
-      editingUser
-        ? "Enter new password (optional)"
-        : "Enter password"
-    }
-    className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
-  />
-
-  {editingUser && (
-    <div className="mt-1 text-[9px] text-[#8a949d]">
-      Leave blank to keep the current password.
-    </div>
-  )}
-
-</div>
+                  {editingUser && (
+                    <div className="mt-1 text-[9px] text-[#8a949d]">
+                      Leave blank to keep the current password.
+                    </div>
+                  )}
+                </div>
 
                 {/* EMAIL */}
 
                 <div className="mb-3">
-
                   <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
                     EMAIL ADDRESS{" "}
                     <span className="text-[#a15b5b]">
@@ -1325,13 +1329,11 @@ function UserManagement() {
                     placeholder="Enter email address"
                     className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
                   />
-
                 </div>
 
                 {/* MOBILE */}
 
                 <div className="mb-3">
-
                   <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
                     MOBILE NUMBER
                   </label>
@@ -1344,13 +1346,11 @@ function UserManagement() {
                     placeholder="Enter mobile number"
                     className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
                   />
-
                 </div>
 
                 {/* ROLE */}
 
                 <div className="mb-3">
-
                   <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
                     ROLE{" "}
                     <span className="text-[#a15b5b]">
@@ -1370,29 +1370,19 @@ function UserManagement() {
 
                     {roles.map((role) => (
                       <option
-                        key={
-                          role.RoleID ??
-                          role.roleID
-                        }
-                        value={
-                          role.RoleID ??
-                          role.roleID
-                        }
+                        key={role.RoleID ?? role.roleID}
+                        value={role.RoleID ?? role.roleID}
                       >
-                        {role.RoleName ??
-                          role.roleName}
+                        {role.RoleName ?? role.roleName}
                       </option>
                     ))}
                   </select>
-
                 </div>
 
                 {/* STATUS */}
 
                 <div className="flex items-center justify-between rounded border border-[#dfe4e8] bg-[#f7f8f9] p-3">
-
                   <div>
-
                     <div className="text-[11px] font-semibold text-[#35424e]">
                       Account Status
                     </div>
@@ -1400,11 +1390,9 @@ function UserManagement() {
                     <div className="mt-0.5 text-[9px] text-[#8a949d]">
                       Allow this user to login
                     </div>
-
                   </div>
 
                   <label className="relative inline-flex cursor-pointer items-center">
-
                     <input
                       type="checkbox"
                       name="IsActive"
@@ -1414,9 +1402,7 @@ function UserManagement() {
                     />
 
                     <div className="h-5 w-9 rounded-full bg-[#c9ced3] after:absolute after:left-[3px] after:top-[3px] after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-[#3f6f55] peer-checked:after:translate-x-[18px]" />
-
                   </label>
-
                 </div>
 
               </div>
@@ -1424,7 +1410,6 @@ function UserManagement() {
               {/* PANEL FOOTER */}
 
               <div className="flex justify-end gap-2 border-t border-[#e0e4e7] p-3">
-
                 <button
                   type="button"
                   disabled={saving}
@@ -1447,11 +1432,9 @@ function UserManagement() {
                     ? "Save Changes"
                     : "Create User"}
                 </button>
-
               </div>
 
             </form>
-
           </div>
         </>
       )}

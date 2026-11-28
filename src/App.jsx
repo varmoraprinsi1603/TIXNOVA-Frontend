@@ -5,7 +5,7 @@
   Navigate,
 } from "react-router-dom";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import Login from "./Login";
 import Dashboard from "./Dashboard";
@@ -13,6 +13,7 @@ import TicketMaster from "./TicketMaster";
 import EscalatedTickets from "./EscalatedTickets";
 import UserManagement from "./UserManagement";
 import Reports from "./Reports";
+import RolePermission from "./RolePermission";
 
 
 function clearSession() {
@@ -75,22 +76,132 @@ function SessionHandler() {
   return null;
 }
 
-function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("token");
+function ProtectedRoute({
+  children,
+  requiredPermission,
+  requiredAnyPermissions,
+}) {  const token = localStorage.getItem("token");
+  const role = (
+    localStorage.getItem("RoleName") || ""
+  ).trim().toLowerCase();
+
+  const isAdmin = role === "admin";
+
+  const [permissionStatus, setPermissionStatus] = useState(
+  isAdmin || (!requiredPermission && !requiredAnyPermissions)
+    ? "allowed"
+    : "loading"
+);
+
+  useEffect(() => {
+    if (!token) return;
+
+    if (
+  isAdmin ||
+  (!requiredPermission && !requiredAnyPermissions)
+) {
+  setPermissionStatus("allowed");
+  return;
+}
+    let cancelled = false;
+
+    const checkPermission = async () => {
+      setPermissionStatus("loading");
+
+      try {
+        const response = await fetch(
+          "https://localhost:44319/api/UserMaster/GetMyPermissions",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to verify permissions.");
+        }
+
+        const result = await response.json();
+
+        if (result?.Status === 0) {
+          throw new Error("Unable to verify permissions.");
+        }
+
+        const permissions =
+          result?.Data ?? result?.data ?? [];
+
+        const hasPermission =
+  Array.isArray(permissions) &&
+  permissions.some((permission) => {
+    const key =
+      permission.permissionKey ??
+      permission.PermissionKey;
+
+    const allowed =
+      permission.isAllowed ??
+      permission.IsAllowed;
+
+    const isAllowed =
+      allowed === true || allowed === 1;
+
+    if (requiredAnyPermissions) {
+      return (
+        requiredAnyPermissions.includes(key) &&
+        isAllowed
+      );
+    }
+
+    return (
+      key === requiredPermission &&
+      isAllowed
+    );
+  });
+        if (!cancelled) {
+          setPermissionStatus(
+            hasPermission ? "allowed" : "denied"
+          );
+        }
+      } catch (error) {
+        console.error("Route Permission Error:", error);
+
+        if (!cancelled) {
+          setPermissionStatus("denied");
+        }
+      }
+    };
+
+    checkPermission();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+  token,
+  isAdmin,
+  requiredPermission,
+  requiredAnyPermissions,
+]);
 
   if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (permissionStatus === "loading") {
+    return <div className="p-6">Checking permissions...</div>;
+  }
+
+  if (permissionStatus === "denied") {
     return (
-      <Navigate
-        to="/login"
-        replace
-      />
+      <div className="p-6">
+        You do not have permission to access this module.
+      </div>
     );
   }
 
   return children;
 }
-
-
 
 function App() {
 
@@ -122,51 +233,85 @@ function App() {
           {/* Ticket Master */}
 
           <Route
-            path="tickets"
-            element={<TicketMaster />}
-          />
-
+          path="tickets"
+          element={
+            <ProtectedRoute requiredPermission="Ticket.View">
+              <TicketMaster />
+            </ProtectedRoute>
+          }
+        />
            
           {/* Escalated Tickets */}
 
           <Route
           path="escalated-tickets"
-          element={<EscalatedTickets />}
-          />
-
+          element={
+            <ProtectedRoute requiredPermission="EscalatedTickets.View">
+             <EscalatedTickets />
+            </ProtectedRoute>
+          }
+        />
           {/* User Management */}
 
           <Route
-            path="users"
-            element={<UserManagement />}
-          />
+  path="users"
+  element={
+    <ProtectedRoute
+      requiredAnyPermissions={[
+        "User.View",
+        "User.Create",
+        "User.Edit",
+        "User.Deactivate",
+        "User.ManagePermissions",
+      ]}
+    >
+      <UserManagement />
+    </ProtectedRoute>
+  }
+/>
 
+          {/* Role & Permission */}
 
+          <Route
+          path="role-permissions"
+          element={
+            <ProtectedRoute>
+             <RolePermission />
+            </ProtectedRoute>
+          }
+        />
+          
           {/* Reports */}
 
           <Route
-            path="reports"
-            element={<Reports />}
-          />
-
-
-          {/* Ticket Summary */}
-
+          path="reports"
+          element={
+            <ProtectedRoute requiredPermission="Report.View">
+             <Reports />
+            </ProtectedRoute>
+          }
+        />
+         
+           {/* Ticket Summary */}
           <Route
-            path="reports/ticket-summary"
-            element={<Reports />}
-          />
+          path="reports/ticket-summary"
+          element={
+            <ProtectedRoute requiredPermission="Report.View">
+             <Reports />
+            </ProtectedRoute>
+          }
+       />
 
-
-          {/* Ticket Performance */}
-
+           {/* Ticket Performance */}
           <Route
-            path="reports/ticket-performance"
-            element={<Reports />}
-          />
-
+          path="reports/ticket-performance"
+          element={
+           <ProtectedRoute requiredPermission="Report.View">
+            <Reports />
+           </ProtectedRoute>
+          }
+        />
         </Route>
-
 
         {/* App open hote hi LOGIN */}
 

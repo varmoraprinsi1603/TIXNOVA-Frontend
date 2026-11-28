@@ -38,18 +38,65 @@ function formatDateTime(value) {
 }
 
 function EscalatedTickets() {
-  const roleName = localStorage.getItem("RoleName") || "User";
+  const [permissions, setPermissions] = useState([]);
+  const [permissionsLoading, setPermissionsLoading] = useState(true);
 
-  const normalizedRole = roleName
-    .toLowerCase()
-    .replace(/[\s_-]/g, "");
+  const role = (
+  localStorage.getItem("RoleName") || ""
+).trim().toLowerCase();
 
-  const canViewEscalatedTickets = normalizedRole === "admin";
+const isAdmin = role === "admin";
+
+const canViewEscalatedTickets =
+  isAdmin ||
+  permissions.some(
+    (permission) =>
+      (permission.permissionKey ?? permission.PermissionKey) ===
+        "EscalatedTickets.View" &&
+      (
+        permission.isAllowed ??
+        permission.IsAllowed
+      ) === true
+  );
 
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchText, setSearchText] = useState("");
+
+  const loadMyPermissions = useCallback(async () => {
+  setPermissionsLoading(true);
+
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+      "https://localhost:44319/api/UserMaster/GetMyPermissions",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || result?.Status === 0) {
+      throw new Error(
+        result?.Message || "Unable to load permissions."
+      );
+    }
+
+    const data = result?.Data ?? result?.data ?? [];
+    setPermissions(Array.isArray(data) ? data : []);
+  } catch (err) {
+    console.error("Permission Loading Error:", err);
+    setPermissions([]);
+  } finally {
+    setPermissionsLoading(false);
+  }
+}, []);
 
   const loadEscalatedTickets = useCallback(async () => {
     if (!canViewEscalatedTickets) {
@@ -95,8 +142,24 @@ function EscalatedTickets() {
   }, [canViewEscalatedTickets]);
 
   useEffect(() => {
-    loadEscalatedTickets();
-  }, [loadEscalatedTickets]);
+  loadMyPermissions();
+}, [loadMyPermissions]);
+
+useEffect(() => {
+  if (permissionsLoading) return;
+
+  if (!canViewEscalatedTickets) {
+    setLoading(false);
+    setTickets([]);
+    return;
+  }
+
+  loadEscalatedTickets();
+}, [
+  permissionsLoading,
+  canViewEscalatedTickets,
+  loadEscalatedTickets,
+]);
 
   const filteredTickets = tickets.filter((ticket) => {
     const search = searchText.toLowerCase();
@@ -109,6 +172,14 @@ function EscalatedTickets() {
       getValue(ticket, "AssignedToName", "assignedToName"),
     ].some((value) => String(value).toLowerCase().includes(search));
   });
+
+  if (permissionsLoading) {
+  return (
+    <div className="p-8 text-center text-slate-600">
+      Checking permissions...
+    </div>
+  );
+}
 
   if (!canViewEscalatedTickets) {
     return (
@@ -143,7 +214,7 @@ function EscalatedTickets() {
             </p>
             <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
               <span className="h-2 w-2 rounded-full bg-red-500" />
-              Admin Only
+              Permission Controlled
             </div>
           </div>
         </div>
