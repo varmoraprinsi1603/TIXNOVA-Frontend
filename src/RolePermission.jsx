@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ShieldCheck,
   Users,
@@ -52,6 +52,19 @@ export default function RolePermission() {
   const [loadingPermissions, setLoadingPermissions] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
+
+  const noticeRef = useRef(null);
+
+useEffect(() => {
+  if (notice) {
+    noticeRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }
+}, [notice]);
+
+
   const [canManageUsers, setCanManageUsers] = useState(false);
 
   const admin = isAdmin();
@@ -416,7 +429,11 @@ export default function RolePermission() {
       </section>
 
       {notice && (
-        <div className={`rp-notice rp-notice-${notice.type}`} role="status">
+  <div
+    ref={noticeRef}
+    className={`rp-notice rp-notice-${notice.type}`}
+    role="status"
+  >
           {notice.type === "success" ? (
             <Check size={17} />
           ) : (

@@ -286,47 +286,29 @@ useEffect(() => {
         }`}
       >
 
-        {/* ================= LOGO ================= */}
 
-        <div className="h-[70px] flex items-center px-4 border-b border-[#1c4d75]">
+{/* ================= LOGO ================= */}
 
-          <button
-            type="button"
-            onClick={() => navigate("/Dashboard")}
-            className="flex items-center gap-3 text-left cursor-pointer"
-          >
+<div className="h-[75px] flex items-center border-b border-[#1c4d75] overflow-hidden">
 
-            {collapsed ? (
+  <button
+    type="button"
+    onClick={() => navigate("/Dashboard")}
+    className="w-full h-full flex items-center justify-center cursor-pointer"
+  >
+    <img
+      src="/tn.png"
+      alt="Company Logo"
+      className={`${
+        collapsed
+          ? "w-9 h-9 object-contain"
+          : "w-full h-full object-cover object-center"
+      }`}
+    />
+  </button>
 
-              <div className="mx-auto w-9 h-9 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center text-white font-bold">
-                R
-              </div>
+</div>
 
-            ) : (
-
-              <div className="flex items-center gap-3">
-
-                <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center text-white font-bold">
-                  T
-                </div>
-
-                <div className="leading-none">
-
-                  <div className="text-white text-[16px] font-bold tracking-wide">
-                    TIXNOVA
-                  </div>
-
-                
-
-                </div>
-
-              </div>
-
-            )}
-
-          </button>
-
-        </div>
 
         {/* ================= COLLAPSE BUTTON ================= */}
 

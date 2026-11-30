@@ -411,8 +411,8 @@
 
 .rp-tabs button.active {
   color: #fff;
-  background: var(--rp-purple);
-  border-color: var(--rp-purple);
+  background: #154d7f;
+  border-color: #154d7f;
 }
 
 .rp-permission-search {
@@ -594,8 +594,9 @@
 }
 
 .rp-access-control input:checked + .rp-switch {
-  background: var(--rp-purple);
+  background: #154d7f;
 }
+
 
 .rp-access-control input:checked + .rp-switch::after {
   transform: translateX(15px);

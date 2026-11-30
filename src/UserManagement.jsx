@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 function UserManagement() {
   const API_BASE = "https://localhost:44319/api/UserMaster";
@@ -6,6 +6,7 @@ function UserManagement() {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [showSelectedPassword, setShowSelectedPassword] = useState(false);
 
   // =========================================================
   // USER MANAGEMENT PERMISSIONS
@@ -17,8 +18,7 @@ function UserManagement() {
   const [canCreateUser, setCanCreateUser] = useState(false);
   const [canEditUser, setCanEditUser] = useState(false);
   const [canDeactivateUser, setCanDeactivateUser] = useState(false);
-  const [canManageUserPermissions, setCanManageUserPermissions] =
-    useState(false);
+  const [canManageUserPermissions, setCanManageUserPermissions] = useState(false);
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -27,11 +27,32 @@ function UserManagement() {
   const [showPanel, setShowPanel] = useState(false);
   const [editingUser, setEditingUser] = useState(false);
 
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const messageRef = useRef(null);
+  const errorRef = useRef(null);
+  useEffect(() => {
+  if (message) {
+    messageRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  } else if (error) {
+    errorRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }
+}, [message, error]);
 
   const [formData, setFormData] = useState({
     UserID: 0,
@@ -77,6 +98,18 @@ function UserManagement() {
   const getResponseData = (result) => {
     return result?.Data ?? result?.data ?? null;
   };
+
+  // =========================================================
+// SHOW / HIDE SELECTED USER PASSWORD
+// =========================================================
+
+const getSelectedPassword = () => {
+  return (
+    selectedUser?.Password ??
+    selectedUser?.password ??
+    ""
+  );
+};
 
   // =========================================================
   // GET USER LIST
@@ -527,7 +560,7 @@ function UserManagement() {
     const payload = {
       UserID: Number(formData.UserID),
       UserName: formData.UserName,
-      Password: formData.Password,
+      
       EmailID: formData.EmailID,
       Mobile: formData.Mobile,
       RoleID: Number(formData.RoleID),
@@ -558,6 +591,66 @@ function UserManagement() {
     }
 
     return result;
+  };
+
+    // =========================================================
+  // CHANGE USER PASSWORD
+  // =========================================================
+
+  const handleChangePassword = async () => {
+    setMessage("");
+    setError("");
+
+    if (!newPassword.trim()) {
+      setError("New password is required.");
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setError("New password and confirm password do not match.");
+      return;
+    }
+
+    try {
+      setPasswordSaving(true);
+
+      const payload = {
+        UserID: Number(formData.UserID),
+        NewPassword: newPassword,
+        ConfirmPassword: confirmNewPassword,
+      };
+
+      const response = await fetch(
+        `${API_BASE}/ChangeUserPassword`,
+        {
+          method: "PUT",
+          headers: getHeaders(),
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result?.Message ||
+          result?.message ||
+          "Unable to change password."
+        );
+      }
+
+      setShowPasswordModal(false);
+      setNewPassword("");
+      setConfirmNewPassword("");
+
+      setMessage("Password changed successfully.");
+
+      await getUserList();
+    } catch (err) {
+      setError(err.message || "Unable to change password.");
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   // =========================================================
@@ -618,21 +711,31 @@ function UserManagement() {
     }
   };
 
+  
   // =========================================================
-  // DEACTIVATE
+  // ACTIVATE / DEACTIVATE USER
   // =========================================================
 
-  const handleDeactivate = async (user) => {
+  const handleUserStatusChange = async (user) => {
     const userName =
       user.UserName ??
       user.userName ??
       "this user";
 
-    const confirmDeactivate = window.confirm(
-      `Are you sure you want to deactivate "${userName}"?`
+    const currentStatus =
+      user.IsActive ?? user.isActive;
+
+    const newStatus = !currentStatus;
+
+    const action = newStatus
+      ? "activate"
+      : "deactivate";
+
+    const confirmChange = window.confirm(
+      `Are you sure you want to ${action} "${userName}"?`
     );
 
-    if (!confirmDeactivate) {
+    if (!confirmChange) {
       return;
     }
 
@@ -644,34 +747,42 @@ function UserManagement() {
         user.UserID ?? user.userID;
 
       const response = await fetch(
-        `${API_BASE}/DeactivateUser?UserID=${userID}`,
+        `${API_BASE}/UpdateUserStatus?UserID=${userID}&IsActive=${newStatus}`,
         {
-          method: "DELETE",
+          method: "PUT",
           headers: getHeaders(),
         }
       );
 
       const result = await response.json();
 
-      console.log("DeactivateUser Response:", result);
+      console.log("UpdateUserStatus Response:", result);
 
       if (!response.ok) {
         throw new Error(
           result?.Message ||
             result?.message ||
-            "Unable to deactivate user."
+            `Unable to ${action} user.`
         );
       }
 
-      setMessage("User deactivated successfully.");
+      setMessage(
+        result?.Message ||
+          result?.message ||
+          `User ${action}d successfully.`
+      );
 
       await getUserList();
     } catch (err) {
-      console.error("Deactivate Error:", err);
+      console.error("User Status Change Error:", err);
 
-      setError(err.message || "Unable to deactivate user.");
+      setError(
+        err.message || "Unable to update user status."
+      );
     }
   };
+
+
 
   // =========================================================
   // CLEAR FILTERS
@@ -709,7 +820,7 @@ function UserManagement() {
           <button
             type="button"
             onClick={openNewUser}
-            className="flex h-[38px] items-center gap-1.5 rounded bg-[#34495e] px-4 text-[12px] font-semibold text-white transition hover:bg-[#26394b]"
+            className="flex h-[38px] items-center gap-1.5 rounded bg-[#154d7f] px-4 text-[12px] font-semibold text-white transition hover:bg-[#26394b]"
           >
             <span className="text-[17px]">＋</span>
             New User
@@ -722,18 +833,23 @@ function UserManagement() {
       ====================================================== */}
 
       {message && (
-        <div className="mb-3 rounded border border-[#c8ddd0] bg-[#f2f8f4] px-3 py-2 text-[12px] text-[#3f6f55]">
-          {message}
-        </div>
-      )}
-
+  <div
+    ref={messageRef}
+    className="mb-3 rounded border border-[#c8ddd0] bg-[#f2f8f4] px-3 py-2 text-[12px] text-[#3f6f55]"
+  >
+    {message}
+  </div>
+)}
       {error && (
-        <div className="mb-3 rounded border border-[#e2caca] bg-[#fff6f6] px-3 py-2 text-[12px] text-[#a15b5b]">
-          {error}
-        </div>
-      )}
+  <div
+    ref={errorRef}
+    className="mb-3 rounded border border-[#e2caca] bg-[#fff6f6] px-3 py-2 text-[12px] text-[#a15b5b]"
+  >
+    {error}
+  </div>
+)}
 
-      {/* =====================================================
+      {/* ===================================================== 
           PERMISSION CHECK + USER VIEW
       ====================================================== */}
 
@@ -945,7 +1061,7 @@ function UserManagement() {
                             : "border-transparent hover:bg-[#eef2f5]"
                         }`}
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#34495e] text-[12px] font-bold text-white">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#123f66] text-[12px] font-bold text-white">
                           {getInitials(loginName)}
                         </div>
 
@@ -1012,7 +1128,7 @@ function UserManagement() {
                   <div className="flex flex-col justify-between gap-4 border-b border-[#e0e4e7] p-5 md:flex-row md:items-center">
 
                     <div className="flex items-center gap-3">
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-[#34495e] text-[16px] font-bold text-white">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-[#123f66] text-[16px] font-bold text-white">
                         {getInitials(
                           selectedUser.UserName ??
                             selectedUser.userName ??
@@ -1058,115 +1174,154 @@ function UserManagement() {
                         </button>
                       )}
 
-                      {canViewUsers &&
-                        canDeactivateUser &&
-                        (selectedUser.IsActive ??
-                          selectedUser.isActive) && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleDeactivate(selectedUser)
-                            }
-                            className="h-8 rounded border border-[#d8b8b8] bg-[#fff8f8] px-3 text-[11px] font-semibold text-[#a15b5b] hover:bg-[#fff0f0]"
-                          >
-                            Deactivate
-                          </button>
-                        )}
+                      
+  {canViewUsers &&
+    canDeactivateUser &&
+    (selectedUser.IsActive ??
+      selectedUser.isActive) === true && (
+      <button
+        type="button"
+        onClick={() =>
+          handleUserStatusChange(selectedUser)
+        }
+        className="h-8 rounded border border-[#d8b8b8] bg-[#fff8f8] px-3 text-[11px] font-semibold text-[#a15b5b] hover:bg-[#fff0f0]"
+      >
+        Deactivate
+      </button>
+    )}
+
+  {canViewUsers &&
+    canDeactivateUser &&
+    (selectedUser.IsActive ??
+      selectedUser.isActive) === false && (
+      <button
+        type="button"
+        onClick={() =>
+          handleUserStatusChange(selectedUser)
+        }
+        className="h-8 rounded border border-[#b8d8c2] bg-[#f4faf5] px-3 text-[11px] font-semibold text-[#3f6f55] hover:bg-[#eaf5ed]"
+      >
+        Activate
+      </button>
+    )}
+
 
                     </div>
                   </div>
 
-                  {/* INFORMATION */}
+                  
+{/* INFORMATION */}
 
-                  <div className="border-b border-[#e7eaed] p-5">
+<div className="border-b border-[#e7eaed] p-5">
 
-                    <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
-                      USER INFORMATION
-                    </div>
+  <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
+    USER INFORMATION
+  </div>
 
-                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
 
-                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                          USERNAME
-                        </div>
+    {/* USERNAME */}
+    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+        USERNAME
+      </div>
 
-                        <div className="text-[12px] font-semibold text-[#35424e]">
-                          {selectedUser.UserName ??
-                            selectedUser.userName ??
-                            "-"}
-                        </div>
-                      </div>
+      <div className="text-[12px] font-semibold text-[#35424e]">
+        {selectedUser.UserName ?? selectedUser.userName ?? "-"}
+      </div>
+    </div>
 
-                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                          EMAIL ADDRESS
-                        </div>
+    {/* EMAIL */}
+    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+        EMAIL ADDRESS
+      </div>
 
-                        <div className="break-all text-[12px] font-semibold text-[#35424e]">
-                          {selectedUser.EmailID ??
-                            selectedUser.emailID ??
-                            "-"}
-                        </div>
-                      </div>
+      <div className="break-all text-[12px] font-semibold text-[#35424e]">
+        {selectedUser.EmailID ?? selectedUser.emailID ?? "-"}
+      </div>
+    </div>
 
-                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                          MOBILE NUMBER
-                        </div>
+    {/* MOBILE */}
+    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+        MOBILE NUMBER
+      </div>
 
-                        <div className="text-[12px] font-semibold text-[#35424e]">
-                          {selectedUser.Mobile ??
-                            selectedUser.mobile ??
-                            "-"}
-                        </div>
-                      </div>
+      <div className="text-[12px] font-semibold text-[#35424e]">
+        {selectedUser.Mobile ?? selectedUser.mobile ?? "-"}
+      </div>
+    </div>
 
-                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                          ROLE
-                        </div>
+    {/* ROLE */}
+    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+        ROLE
+      </div>
 
-                        <div className="text-[12px] font-semibold text-[#35424e]">
-                          {selectedUser.RoleName ??
-                            selectedUser.roleName ??
-                            "-"}
-                        </div>
-                      </div>
+      <div className="text-[12px] font-semibold text-[#35424e]">
+        {selectedUser.RoleName ?? selectedUser.roleName ?? "-"}
+      </div>
+    </div>
 
-                      <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-                        <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-                          ACCOUNT STATUS
-                        </div>
+    {/* ACCOUNT STATUS */}
+    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+        ACCOUNT STATUS
+      </div>
 
-                        <div
-                          className={`text-[12px] font-semibold ${
-                            (selectedUser.IsActive ??
-                              selectedUser.isActive)
-                              ? "text-[#3f6f55]"
-                              : "text-[#a15b5b]"
-                          }`}
-                        >
-                          ●{" "}
-                          {(selectedUser.IsActive ??
-                            selectedUser.isActive)
-                            ? "Active"
-                            : "Inactive"}
-                        </div>
-                      </div>
+      <div
+        className={`text-[12px] font-semibold ${
+          (selectedUser.IsActive ?? selectedUser.isActive)
+            ? "text-[#3f6f55]"
+            : "text-[#a15b5b]"
+        }`}
+      >
+        ●{" "}
+        {(selectedUser.IsActive ?? selectedUser.isActive)
+          ? "Active"
+          : "Inactive"}
+      </div>
+    </div>
 
-                    </div>
-                  </div>
+    {/* PASSWORD */}
+    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
+      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
+        PASSWORD
+      </div>
 
-                  {/* ROLE */}
+      <div className="flex items-center gap-2">
+        <input
+          type={showSelectedPassword ? "text" : "password"}
+          value={getSelectedPassword()}
+          readOnly
+          className="h-7 min-w-0 flex-1 border-0 bg-transparent text-[12px] font-semibold text-[#35424e] outline-none"
+        />
 
+        <button
+          type="button"
+          onClick={() =>
+            setShowSelectedPassword((previous) => !previous)
+          }
+          className="shrink-0 rounded border border-[#d5dbe0] bg-white px-2 py-1 text-[10px] font-semibold text-[#34495e] hover:bg-[#eef1f4]"
+          title={showSelectedPassword ? "Hide password" : "Show password"}
+        >
+          {showSelectedPassword ? "Hide" : "Show"}
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{/* ROLE */}
                   <div className="p-5">
                     <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
                       ACCOUNT ROLE
                     </div>
 
                     <div className="flex items-center gap-3 rounded border border-[#dfe4e8] p-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded bg-[#34495e] text-[12px] font-bold text-white">
+                      <div className="flex h-9 w-9 items-center justify-center rounded bg-[#123f66] text-[12px] font-bold text-white">
                         {getInitials(
                           selectedUser.RoleName ??
                             selectedUser.roleName ??
@@ -1279,37 +1434,56 @@ function UserManagement() {
                   />
                 </div>
 
-                {/* PASSWORD */}
+               {/* PASSWORD */}
+{editingUser ? (
+  <div className="mb-3">
+    <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+      PASSWORD
+    </label>
 
-                <div className="mb-3">
-                  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
-                    PASSWORD
-                    {!editingUser && (
-                      <span className="text-[#a15b5b]">
-                        {" "}*
-                      </span>
-                    )}
-                  </label>
+    <div className="flex items-center gap-2">
+      <input
+        type="password"
+        value="********"
+        readOnly
+        className="h-9 w-full rounded border border-[#d5dbe0] bg-[#f5f6f7] px-2.5 text-[12px] text-[#34424e] outline-none"
+      />
 
-                  <input
-                    type="password"
-                    name="Password"
-                    value={formData.Password}
-                    onChange={handleChange}
-                    placeholder={
-                      editingUser
-                        ? "Enter new password (optional)"
-                        : "Enter password"
-                    }
-                    className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
-                  />
+      <button
+        type="button"
+        onClick={() => {
+          setNewPassword("");
+          setConfirmNewPassword("");
+          setShowPasswordModal(true);
+        }}
+        className="h-9 shrink-0 rounded bg-[#315b7d] px-3 text-[11px] font-semibold text-white hover:bg-[#264965]"
+      >
+        Change Password
+      </button>
+    </div>
 
-                  {editingUser && (
-                    <div className="mt-1 text-[9px] text-[#8a949d]">
-                      Leave blank to keep the current password.
-                    </div>
-                  )}
-                </div>
+    <div className="mt-1 text-[9px] text-[#8a949d]">
+      Use Change Password to set a new password.
+    </div>
+  </div>
+) : (
+  <div className="mb-3">
+    <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+      PASSWORD
+      <span className="text-[#a15b5b]"> *</span>
+    </label>
+
+    <input
+      type="password"
+      name="Password"
+      value={formData.Password}
+      onChange={handleChange}
+      placeholder="Enter password"
+      className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
+    />
+  </div>
+  
+)}
 
                 {/* EMAIL */}
 
@@ -1401,7 +1575,7 @@ function UserManagement() {
                       className="peer sr-only"
                     />
 
-                    <div className="h-5 w-9 rounded-full bg-[#c9ced3] after:absolute after:left-[3px] after:top-[3px] after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-[#3f6f55] peer-checked:after:translate-x-[18px]" />
+                    <div className="h-5 w-9 rounded-full bg-[#c9ced3] after:absolute after:left-[3px] after:top-[3px] after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-[#154d7f] peer-checked:after:translate-x-[18px]" />
                   </label>
                 </div>
 
@@ -1424,7 +1598,7 @@ function UserManagement() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-9 rounded bg-[#3f6f55] px-4 text-[11px] font-semibold text-white hover:bg-[#345e48] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-9 rounded bg-[#154d7f] px-4 text-[11px] font-semibold text-white hover:bg-[#154d7f] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."
@@ -1438,6 +1612,92 @@ function UserManagement() {
           </div>
         </>
       )}
+   {/* CHANGE PASSWORD MODAL */}
+{showPasswordModal && (
+  <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
+    <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
+
+      <div className="flex items-center justify-between border-b border-[#e7eaed] px-5 py-4">
+        <h3 className="text-[15px] font-bold text-[#34424e]">
+          Change Password
+        </h3>
+
+        <button
+          type="button"
+          disabled={passwordSaving}
+          onClick={() => {
+            setShowPasswordModal(false);
+            setNewPassword("");
+            setConfirmNewPassword("");
+            setError("");
+          }}
+          className="text-[20px] text-[#8a949d] hover:text-[#34424e]"
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="space-y-4 p-5">
+
+        <div>
+          <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+            NEW PASSWORD
+          </label>
+
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Enter new password"
+            className="h-10 w-full rounded border border-[#d5dbe0] px-3 text-[12px] text-[#34424e] outline-none focus:border-[#52718f]"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+            CONFIRM NEW PASSWORD
+          </label>
+
+          <input
+            type="password"
+            value={confirmNewPassword}
+            onChange={(e) => setConfirmNewPassword(e.target.value)}
+            placeholder="Confirm new password"
+            className="h-10 w-full rounded border border-[#d5dbe0] px-3 text-[12px] text-[#34424e] outline-none focus:border-[#52718f]"
+          />
+        </div>
+
+      </div>
+
+      <div className="flex justify-end gap-2 border-t border-[#e7eaed] px-5 py-4">
+
+        <button
+          type="button"
+          disabled={passwordSaving}
+          onClick={() => {
+            setShowPasswordModal(false);
+            setNewPassword("");
+            setConfirmNewPassword("");
+            setError("");
+          }}
+          className="h-9 rounded border border-[#d5dbe0] px-4 text-[11px] font-semibold text-[#68737d] hover:bg-[#f5f6f7]"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          disabled={passwordSaving}
+          onClick={handleChangePassword}
+          className="h-9 rounded bg-[#315b7d] px-4 text-[11px] font-semibold text-white hover:bg-[#264965] disabled:opacity-50"
+        >
+          {passwordSaving ? "Updating..." : "Update Password"}
+        </button>
+
+      </div>
+    </div>
+  </div>
+)}
 
     </div>
   );

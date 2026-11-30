@@ -610,23 +610,7 @@ function Login() {
               : "Login"}
           </button>
 
-          {/* Forgot Password */}
-          <button
-            type="button"
-            className="
-              block
-              mx-auto
-              mt-5
-              text-[11px]
-              font-medium
-              text-[#111827]
-              hover:text-[#3974df]
-              transition
-            "
-          >
-            Forgot Password?
-          </button>
-
+         
         </form>
 
       </div>

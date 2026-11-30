@@ -169,6 +169,8 @@ export default function TicketMaster() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const errorRef = useRef(null);
+  const messageRef = useRef(null);
+  const attachmentErrorRef = useRef(null);
 
   const [permissions, setPermissions] = useState([]);
   const [permissionLoading, setPermissionLoading] = useState(true);
@@ -194,13 +196,18 @@ export default function TicketMaster() {
   permissions.includes("Ticket.ViewHistory");
 
   useEffect(() => {
-  if (error) {
-    errorRef.current?.scrollIntoView({
+  const target =
+    errorRef.current ||
+    messageRef.current ||
+    attachmentErrorRef.current;
+
+  if (target) {
+    target.scrollIntoView({
       behavior: "smooth",
       block: "center",
     });
   }
-}, [error]);
+}, [error, message, attachmentError]);
 
   const [supportExecutives, setSupportExecutives] = useState([]);
 
@@ -692,7 +699,7 @@ await loadAttachments(ticketID);
         }
       );
 
-      const result = await response.json();
+     const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
@@ -1228,30 +1235,6 @@ useEffect(() => {
      NEW TICKET
   ======================================================= */
 
-  const getNextTicketNo = () => {
-  const numbers = tickets
-    .map((ticket) => {
-      const ticketNo = getValue(
-        ticket,
-        "TicketNo",
-        "ticketNo"
-      );
-
-      const match = String(ticketNo).match(
-        /^TKT-(\d+)$/i
-      );
-
-      return match ? Number(match[1]) : 0;
-    })
-    .filter((number) => number > 0);
-
-  const nextNumber =
-    numbers.length > 0
-      ? Math.max(...numbers) + 1
-      : 1;
-
-  return `TKT-${String(nextNumber).padStart(3, "0")}`;
-};
 
   const openNewTicket = () => {
      createDoneRef.current = false;
@@ -1271,7 +1254,7 @@ useEffect(() => {
 
       TicketID: 0,
 
-      TicketNo:getNextTicketNo(),
+      TicketNo: "",
 
       CreatedDate:  getTodayInputDate(),
 
@@ -1358,7 +1341,6 @@ const handleSave = async () => {
     // NEW TICKET
     if (formMode === "new") {
       const payload = {
-        TicketNo: formData.TicketNo || null,
         Title: formData.Title,
         Description: formData.Description || null,
         CategoryID: Number(formData.CategoryID),
@@ -2226,7 +2208,7 @@ return (
     <button
       type="button"
       onClick={openNewTicket}
-      className="h-10 px-4 rounded-lg bg-[#34495e] text-white text-[13px] font-semibold hover:bg-[#34495e] shadow-[0_7px_18px_rgba(23,107,179,0.18)] flex items-center gap-2"
+      className="h-10 px-4 rounded-lg bg-[#154d7f] text-white text-[13px] font-semibold  hover:bg-[#154d7f] shadow-[0_7px_18px_rgba(23,107,179,0.18)] flex items-center gap-2"
     >
       <Plus size={16} />
       New Ticket
@@ -2236,10 +2218,13 @@ return (
             </div>
             {/* MESSAGE */}
             {message && (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-700">
-                {message}
-              </div>
-            )}
+  <div
+    ref={messageRef}
+    className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-700"
+  >
+    {message}
+  </div>
+)}
 
             {error && (
   <div
@@ -2688,7 +2673,7 @@ return (
           onClick={() => setPageNumber(page)}
           className={`h-8 min-w-8 px-2 rounded-md border text-[12px] font-medium ${
             pageNumber === page
-              ? "bg-[#34495e] border-[#34495e] text-white"
+              ? "bg-[#154d7f] border-[#34495e] text-white"
               : "border-[#d9e4ee] text-[#52708d] hover:bg-[#f3f7fb]"
           }`}
         >
@@ -2786,11 +2771,15 @@ return (
             </div>
 
             {/* MESSAGE */}
-            {message && (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-700">
-                {message}
-              </div>
-            )}
+            
+           {message && (
+  <div
+    ref={messageRef}
+    className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-[13px] text-green-700"
+  >
+    {message}
+  </div>
+)}
 
             {error && (
   <div
@@ -3250,7 +3239,7 @@ return (
             assigning ||
             !formData.AssignedTo
           }
-          className="h-9 px-4 shrink-0 rounded-lg bg-[#0d3559] text-white text-[12px] font-semibold hover:bg-[#0d3559] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+          className="h-9 px-4 shrink-0 rounded-lg bg-[#154d7f] text-white text-[12px] font-semibold hover:bg-[#154d7f] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
         >
           {assigning ? (
             <Loader2
@@ -3432,7 +3421,7 @@ return (
                         fileInputRef.current?.click();
                       }}
                       disabled={uploadingFile}
-                      className="h-10 px-4 rounded-lg bg-[#34495e] text-white text-[12px] font-semibold hover:bg-[#34495e] disabled:opacity-60 flex items-center justify-center gap-2"
+                      className="h-10 px-4 rounded-lg bg-[#154d7f] text-white text-[12px] font-semibold hover:bg-[#154d7f] disabled:opacity-60 flex items-center justify-center gap-2"
                     >
                       {uploadingFile ? (
                         <Loader2 size={15} className="animate-spin" />
@@ -3446,11 +3435,13 @@ return (
                 </div>
 
                 {attachmentError && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700">
-                    {attachmentError}
-                  </div>
-                )}
-
+  <div
+    ref={attachmentErrorRef}
+    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700"
+  >
+    {attachmentError}
+  </div>
+)}
                 {formMode === "new" && (
                   <div className="text-[11px] text-[#8a9bad]">
                     Save the ticket first to enable attachments.
@@ -3593,7 +3584,7 @@ return (
     <div
       className={`absolute left-0 top-1 w-[15px] h-[15px] rounded-full border-[3px] border-white shadow-[0_0_0_1px_#c8d9e7] ${
         item.type === "assignment"
-          ? "bg-[#0d3559]"
+          ? "bg-[#154d7f]"
           : "bg-[#176bb3]"
       }`}
     />
@@ -3705,7 +3696,7 @@ return (
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="h-8 px-4 rounded-lg bg-[#34495e] text-white text-[12px] font-semibold hover:bg-[#34495e] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shadow-[0_5px_12px_rgba(23,107,179,0.15)]"
+                    className="h-8 px-4 rounded-lg bg-[#154d7f] text-white text-[12px] font-semibold hover:bg-[#154d7f] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shadow-[0_5px_12px_rgba(23,107,179,0.15)]"
                   >
                     <Save
                       size={15}

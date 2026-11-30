@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FileBarChart2,
@@ -38,6 +38,17 @@ function Reports() {
   const [loading, setLoading] = useState(false);
   const [excelLoading, setExcelLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+  const messageRef = useRef(null);
+
+useEffect(() => {
+  if (message) {
+    messageRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }
+}, [message]);
 
   // =====================================================
   // PERFORMANCE STATE
@@ -919,10 +930,13 @@ useEffect(() => {
 
         {/* MESSAGE */}
         {message && (
-          <div className="mt-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-600">
-            {message}
-          </div>
-        )}
+  <div
+    ref={messageRef}
+    className="mt-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-600"
+  >
+    {message}
+  </div>
+)}
 
         {/* RESULT LIST */}
         {summaryData.length > 0 && (
@@ -1107,7 +1121,7 @@ useEffect(() => {
       <div className="bg-white border border-[#dce6ef] rounded-2xl shadow-sm">
 
         {/* Header */}
-        <div className="px-5 py-2.5 border-b border-[#e7edf3] flex items-center gap-3">
+        <div className="px-5 py-3 border-b border-[#e7edf3] flex items-center gap-3">
 
           <Filter
             size={17}
@@ -1129,7 +1143,7 @@ useEffect(() => {
         </div>
 
         {/* Filters */}
-        <div className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+       <div className="px-5 py-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
 
           {/* From Date */}
           <div>
@@ -1324,13 +1338,13 @@ useEffect(() => {
         </div>
 
         {/* Search */}
-        <div className="px-5 py-3 border-t border-[#e7edf3] flex justify-end">
+      <div className="px-5 py-2.5 border-t border-[#e7edf3] flex justify-end">
 
           <button
             type="button"
             onClick={getTicketPerformance}
             disabled={performanceLoading}
-            className="h-9 px-5 rounded-lg bg-[#40566b] text-white text-[12px] font-semibold hover:bg-[#344b60] transition disabled:opacity-60 flex items-center gap-2"
+            className="h-8 px-4 rounded-lg bg-[#40566b] text-white text-[11px] font-semibold hover:bg-[#344b60] transition disabled:opacity-60 flex items-center gap-2"
           >
 
             {performanceLoading ? (
@@ -1356,11 +1370,13 @@ useEffect(() => {
 
       {/* MESSAGE */}
       {message && (
-        <div className="mt-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-600">
-          {message}
-        </div>
-      )}
-
+  <div
+    ref={messageRef}
+    className="mt-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-600"
+  >
+    {message}
+  </div>
+)}
       {/* PERFORMANCE RESULT */}
       {performanceData.length > 0 && (
         <div className="mt-5 bg-white border border-[#dce6ef] rounded-2xl shadow-sm overflow-hidden">
