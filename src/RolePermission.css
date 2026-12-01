@@ -886,3 +886,134 @@
   background: #fff;
 }
 }
+
+/* Add New Role Button */
+.rp-add-role-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #154d7f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.rp-add-role-btn:hover {
+  background: #103b62;
+}
+
+/* Role Modal */
+.rp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.rp-role-modal {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.rp-role-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 20px;
+  border-bottom: 1px solid #e5eaf0;
+}
+
+.rp-role-modal-header h3 {
+  margin: 0;
+  color: #173b68;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rp-modal-close {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.rp-role-modal-body {
+  padding: 20px;
+}
+
+.rp-role-modal-body label {
+  display: block;
+  margin-bottom: 8px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rp-role-modal-body input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  outline: none;
+  font-size: 13px;
+}
+
+.rp-role-modal-body input:focus {
+  border-color: #154d7f;
+  box-shadow: 0 0 0 2px rgba(21, 77, 127, 0.1);
+}
+
+.rp-role-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid #e5eaf0;
+}
+
+.rp-modal-cancel,
+.rp-modal-create {
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rp-modal-cancel {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
+}
+
+.rp-modal-create {
+  border: none;
+  background: #154d7f;
+  color: #fff;
+}
+
+.rp-modal-create:hover {
+  background: #103b62;
+}
+
+.rp-modal-create:disabled,
+.rp-modal-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

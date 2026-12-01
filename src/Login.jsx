@@ -401,7 +401,16 @@ function Login() {
         "
       >
 
-        
+
+  {/* TIXNOVA LOGO
+<div className="absolute left-1/2 -top-[30px] -translate-x-1/2 z-10">
+  <img
+    src="/logo.png"
+    alt="TIXNOVA"
+    className="w-[62px] h-[62px] object-contain"
+  />
+</div> */}
+
         {/* Heading */}
         <h1
           className="

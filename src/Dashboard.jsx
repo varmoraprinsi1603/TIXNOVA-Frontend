@@ -36,11 +36,14 @@ function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const username = localStorage.getItem("username") || "User";
+  const username =
+  localStorage.getItem("UserName") ||
+  localStorage.getItem("username") ||
+  "User";
+
   const roleName = localStorage.getItem("RoleName") || "User";
 
-  
-  const normalizedRole = roleName
+    const normalizedRole = roleName
     .toLowerCase()
     .replace(/[\s_-]/g, "");
 
@@ -297,14 +300,14 @@ useEffect(() => {
     className="w-full h-full flex items-center justify-center cursor-pointer"
   >
     <img
-      src="/tn.png"
-      alt="Company Logo"
-      className={`${
-        collapsed
-          ? "w-9 h-9 object-contain"
-          : "w-full h-full object-cover object-center"
-      }`}
-    />
+  src="/3.png"
+  alt="Company Logo"
+  className={`${
+    collapsed
+      ? "w-80 h-20 object-contain object-center"
+      : "w-80 h-12 object-contain object-center"
+  }`}
+/>
   </button>
 
 </div>

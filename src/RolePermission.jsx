@@ -11,7 +11,8 @@ import {
   CircleCheck,
   ChevronDown,
   SlidersHorizontal,
-  ShieldAlert,
+    ShieldAlert,
+  Plus,
 } from "lucide-react";
 import "./RolePermission.css";
 
@@ -53,6 +54,9 @@ export default function RolePermission() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
 
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [addingRole, setAddingRole] = useState(false);
   const noticeRef = useRef(null);
 
 useEffect(() => {
@@ -354,6 +358,48 @@ useEffect(() => {
     }
   };
 
+
+  const addNewRole = async () => {
+  const roleName = newRoleName.trim();
+
+  if (!roleName || addingRole) return;
+
+  setAddingRole(true);
+  setNotice(null);
+
+  try {
+    const response = await fetch(`${API}/AddRole`, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify({
+        RoleName: roleName,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(getMessage(result, "Unable to create role."));
+    }
+
+    setNewRoleName("");
+    setShowRoleModal(false);
+
+    setNotice({
+      type: "success",
+      text: getMessage(result, "Role created successfully."),
+    });
+  } catch (error) {
+    setNotice({
+      type: "error",
+      text: error.message,
+    });
+  } finally {
+    setAddingRole(false);
+  }
+};
+
+
   return (
     <main className="rp-page">
       <header className="rp-header">
@@ -368,6 +414,17 @@ useEffect(() => {
             <p>Manage individual user access across application modules.</p>
           </div>
         </div>
+          
+         {canManage && (
+  <button
+    type="button"
+    className="rp-add-role-btn"
+    onClick={() => setShowRoleModal(true)}
+  >
+    <Plus size={16} />
+    Add New Role
+  </button>
+)}
 
         <div className="rp-secure-label">
           <LockKeyhole size={15} />
@@ -701,6 +758,62 @@ useEffect(() => {
           </footer>
         </section>
       </section>
+
+      {showRoleModal && (
+  <div className="rp-modal-overlay">
+    <div className="rp-role-modal">
+      <div className="rp-role-modal-header">
+        <h3>Create New Role</h3>
+        <button
+          type="button"
+          className="rp-modal-close"
+          onClick={() => {
+            setShowRoleModal(false);
+            setNewRoleName("");
+          }}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="rp-role-modal-body">
+        <label htmlFor="newRoleName">Role Name</label>
+        <input
+          id="newRoleName"
+          type="text"
+          placeholder="Enter role name"
+          value={newRoleName}
+          onChange={(e) => setNewRoleName(e.target.value)}
+          maxLength={100}
+          autoFocus
+        />
+      </div>
+
+      <div className="rp-role-modal-footer">
+        <button
+          type="button"
+          className="rp-modal-cancel"
+          onClick={() => {
+            setShowRoleModal(false);
+            setNewRoleName("");
+          }}
+          disabled={addingRole}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="rp-modal-create"
+          onClick={addNewRole}
+          disabled={addingRole || !newRoleName.trim()}
+        >
+          {addingRole ? "Creating..." : "Create Role"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
     </main>
   );
 }
