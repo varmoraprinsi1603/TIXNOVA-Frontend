@@ -81,7 +81,7 @@ useEffect(() => {
   const [supportExecutives, setSupportExecutives] =
   useState([]);
 
-  // =====================================================
+// =====================================================
 // LOAD SUPPORT EXECUTIVES
 // =====================================================
 
@@ -876,7 +876,7 @@ useEffect(() => {
   >
 
     <option value="">
-      All Support Executives
+      All User
     </option>
 
     {supportExecutives.map((user) => (
@@ -1316,7 +1316,7 @@ useEffect(() => {
   >
 
     <option value="">
-      All Support Executives
+      All Users
     </option>
 
     {supportExecutives.map((user) => (
@@ -1435,7 +1435,7 @@ useEffect(() => {
                 <tr className="bg-[#40566b] text-white">
 
                   <th className="px-4 py-3 text-[11px] font-semibold whitespace-nowrap">
-                    Support Executive
+                    User Name
                   </th>
 
                   <th className="px-4 py-3 text-[11px] font-semibold whitespace-nowrap text-center">
@@ -1464,17 +1464,15 @@ useEffect(() => {
                   (item, index) => (
                     <tr
                       key={
-                        item.SupportExecutive ||
-                        item.supportExecutive ||
+                        item.UserName ||
                         index
                       }
                       className="border-b border-[#edf1f5] hover:bg-[#f8fafc]"
                     >
 
                       <td className="px-4 py-3 text-[11px] font-semibold text-[#173b68] whitespace-nowrap">
-                        {item.SupportExecutive ??
-                          item.supportExecutive ??
-                          "-"}
+                        {item.UserName ??
+                      "-"}
                       </td>
 
                       <td className="px-4 py-3 text-[11px] text-[#526b83] text-center whitespace-nowrap">
@@ -1497,11 +1495,9 @@ useEffect(() => {
 
                       <td className="px-4 py-3 text-[11px] text-[#526b83] text-center whitespace-nowrap">
 
-                        {item.AverageResolutionTimeHours != null
-                          ? `${Number(
-                              item.AverageResolutionTimeHours
-                            ).toFixed(2)} hours`
-                          : "-"}
+                       {item.AverageResolutionTimeText ??
+                         item.averageResolutionTimeText ??
+                         "-"}
 
                       </td>
 

@@ -195,6 +195,10 @@ export default function TicketMaster() {
   roleName?.trim().toLowerCase() === "admin" ||
   permissions.includes("Ticket.ViewHistory");
 
+  const canCreateTicket =
+  roleName?.trim().toLowerCase() === "admin" ||
+  permissions.includes("Ticket.Create");
+
   useEffect(() => {
   const target =
     errorRef.current ||
@@ -1336,7 +1340,8 @@ const handleSave = async () => {
     }
 
     let result = {};
-    let isStatusChanged = false;
+let createdTicketID = null;
+let isStatusChanged = false;
 
     // NEW TICKET
     if (formMode === "new") {
@@ -1387,7 +1392,63 @@ const handleSave = async () => {
       }
 
       createDoneRef.current = true;
+
+      createdTicketID =
+  result?.TicketID ??
+  result?.ticketID ??
+  result?.Data?.TicketID ??
+  result?.Data?.ticketID ??
+  result?.data?.TicketID ??
+  result?.data?.ticketID;
+
+if (!createdTicketID) {
+  throw new Error(
+    "Ticket created, but Ticket ID was not received."
+  );
+}
     }
+
+// Assign ticket if user selected an employee
+if (
+  formMode === "new" &&
+  canAssignTicket &&
+  formData.AssignedTo
+) {
+  try {
+    const assignResponse = await fetch(
+      `${API_BASE_URL}/AssignTicket?TicketID=${encodeURIComponent(
+        createdTicketID
+      )}&AssignedTo=${encodeURIComponent(
+        formData.AssignedTo
+      )}&AssignBy=${encodeURIComponent(
+        currentUserId
+      )}`,
+      {
+        method: "PUT",
+        headers: authHeaders,
+      }
+    );
+
+    const assignResult = await assignResponse.json();
+
+    if (!assignResponse.ok) {
+      throw new Error(
+        assignResult?.Message ||
+        assignResult?.message ||
+        "Ticket assignment failed."
+      );
+    }
+  } catch (assignError) {
+    await loadTickets();
+    await loadTicketById(createdTicketID);
+
+    setError(
+      `Ticket created, but assignment failed: ${assignError.message}`
+    );
+
+    return;
+  }
+}
 
     // EXISTING TICKET
     else {
@@ -1402,16 +1463,20 @@ const handleSave = async () => {
         );
       }
 
-     if (
+     const isAssignmentChanged =
+  String(originalAssignedTo ?? "") !==
+  String(formData.AssignedTo ?? "");
+
+if (
   !canEditTicket &&
   !isStatusChanged &&
-  !(hasCommentToSave && canAddComment)
+  !(hasCommentToSave && canAddComment) &&
+  !(isAssignmentChanged && canAssignTicket)
 ) {
   throw new Error(
     "You do not have permission to update this ticket."
   );
 }
-
       // UPDATE TICKET DETAILS
       if (canEditTicket) {
         const payload = {
@@ -1541,9 +1606,9 @@ const handleSave = async () => {
     await loadTickets();
 
     // GET SAVED TICKET 
-const savedTicketID =
+   const savedTicketID =
   formMode === "new"
-    ? result?.TicketID ?? result?.ticketID
+    ? createdTicketID
     : formData.TicketID;
 
 if (
@@ -2201,8 +2266,7 @@ return (
                   </div>
                 </div>
               </div>            
-{!permissionLoading &&
-  permissions.includes("Ticket.Create") && (
+       {!permissionLoading && canCreateTicket && (
 
   <div className="flex items-center gap-2">
     <button
@@ -3169,14 +3233,18 @@ return (
             
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2">
 
-                <Field label="Assign By">
-                <input
-                  type="text"
-                  value={currentUsername}
-                  readOnly
-                  className={`${inputClass} bg-[#f7f9fb]`}
-                />
-                </Field>
+               <Field label="Assign By">
+  <input
+    type="text"
+    value={
+      formMode === "new"
+        ? currentUsername
+        : formData.AssignByName || "-"
+    }
+    readOnly
+    className={`${inputClass} bg-[#f7f9fb]`}
+  />
+</Field>
 
 <Field label="Assign To">
   <div className="flex items-center gap-2">
@@ -3193,21 +3261,23 @@ return (
           );
 
         handleChange("AssignedTo", selectedID);
-
-        handleChange(
-          "AssignedToName",
-          selectedUser?.Name ??
-            selectedUser?.name ??
-            ""
-        );
+ 
+      handleChange(
+  "AssignedToName",
+  selectedUser?.UserName ??
+    selectedUser?.userName ??
+    selectedUser?.Name ??
+    selectedUser?.name ??
+    selectedUser?.EmployeeName ??
+    selectedUser?.employeeName ??
+    selectedUser?.FullName ??
+    selectedUser?.fullName ??
+    ""
+);
       }}
-      disabled={
-        !canAssignTicket ||
-        formMode === "new" ||
-        assigning
-      }
+      disabled={!canAssignTicket || assigning}
       className={`${inputClass} ${
-        !canAssignTicket || formMode === "new"
+        !canAssignTicket
           ? "bg-[#f7f9fb] cursor-not-allowed"
           : "cursor-pointer"
       }`}
@@ -3216,15 +3286,26 @@ return (
         Select 
       </option>
 
+      {formData.AssignedTo &&
+  !supportExecutives.some(
+    (user) =>
+      String(user.UserID ?? user.userID) ===
+      String(formData.AssignedTo)
+  ) && (
+    <option value={formData.AssignedTo}>
+      {formData.AssignedToName || "Assigned User"}
+    </option>
+  )}
+
       {supportExecutives.map((user) => (
         <option
           key={user.UserID ?? user.userID}
           value={user.UserID ?? user.userID}
         >
-          {user.Name ??
-            user.name ??
-            user.UserName ??
-            user.userName}
+         {user.UserName ??
+           user.userName ??
+           user.Name ??
+           user.name}
         </option>
       ))}
     </select>
