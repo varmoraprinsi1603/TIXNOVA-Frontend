@@ -15,6 +15,12 @@ import {
   ChevronDown,
   ChevronRight,
   ShieldCheck,
+  ClipboardList,
+  Hourglass,
+  Cog,
+  BadgeCheck,
+  FolderCheck,
+  Siren,
 } from "lucide-react";
 
 import {
@@ -197,57 +203,93 @@ useEffect(() => {
 }, [normalizedRole]);
 
   // =====================================================
-  // ORIGINAL CARDS - SAME
+  // WORK MONITORING THEME CARDS
   // =====================================================
+
+  const totalBase = dashboard.totalTickets || 0;
+
+  const getPct = (val) =>
+    totalBase > 0 ? `${Math.round((val / totalBase) * 100)}%` : "0%";
 
   const cards = [
     {
-      title: "Total Tickets",
+      title: "TOTAL TICKETS",
       value: dashboard.totalTickets,
       icon: Ticket,
-      description: "All service tickets",
+      rightIcon: ClipboardList,
+      description: totalBase > 0 ? "100% of total" : "All service tickets",
+      panelBg: "bg-[#6c7893] text-white",
+      valueColor: "text-[#2c3342]",
+      subColor: "text-[#5b657c]",
+      borderColor: "border-[#cbd1de] hover:border-[#6c7893]",
+      clickable: true,
     },
     {
-      title: "Open",
+      title: "OPEN",
       value: dashboard.openTickets,
       icon: Clock3,
-      description: "Waiting for action",
+      rightIcon: Hourglass,
+      description: `${getPct(dashboard.openTickets)} waiting`,
+      panelBg: "bg-[#c99624] text-white",
+      valueColor: "text-[#2c3342]",
+      subColor: "text-[#9a7014]",
+      borderColor: "border-[#e5d3a4] hover:border-[#c99624]",
     },
     {
-      title: "In Progress",
+      title: "IN PROGRESS",
       value: dashboard.inProgressTickets,
       icon: LoaderCircle,
-      description: "Currently working",
+      rightIcon: Cog,
+      description: `${getPct(dashboard.inProgressTickets)} active`,
+      panelBg: "bg-[#5d8cae] text-white",
+      valueColor: "text-[#2c3342]",
+      subColor: "text-[#426a87]",
+      borderColor: "border-[#c4d7e6] hover:border-[#5d8cae]",
     },
     {
-      title: "Resolved",
+      title: "RESOLVED",
       value: dashboard.resolvedTickets,
       icon: CheckCircle2,
-      description: "Successfully resolved",
+      rightIcon: BadgeCheck,
+      description: `${getPct(dashboard.resolvedTickets)} completed`,
+      panelBg: "bg-[#537d65] text-white",
+      valueColor: "text-[#2c3342]",
+      subColor: "text-[#3d5f4b]",
+      borderColor: "border-[#c1d6ca] hover:border-[#537d65]",
     },
     {
-      title: "Closed",
+      title: "CLOSED",
       value: dashboard.closedTickets,
       icon: XCircle,
-      description: "Completed tickets",
+      rightIcon: FolderCheck,
+      description: `${getPct(dashboard.closedTickets)} archived`,
+      panelBg: "bg-[#826fa1] text-white",
+      valueColor: "text-[#2c3342]",
+      subColor: "text-[#63527e]",
+      borderColor: "border-[#d3c9e3] hover:border-[#826fa1]",
     },
     {
-      title: "High / Critical",
+      title: "HIGH / CRITICAL",
       value: dashboard.highCriticalTickets,
       icon: AlertTriangle,
-      description: "Priority attention",
+      rightIcon: Siren,
+      description: `${getPct(dashboard.highCriticalTickets)} urgent`,
+      panelBg: "bg-[#b91c1c] text-white",
+      valueColor: "text-[#2c3342]",
+      subColor: "text-[#924359]",
+      borderColor: "border-[#e3c2cc] hover:border-[#b85d77]",
     },
   ];
 
   // =====================================================
-  // SIDEBAR MENU STYLE
+  // SIDEBAR MENU STYLE (MATCHING SOFT SLATE-MAUVE THEME)
   // =====================================================
 
   const menuClass = ({ isActive }) =>
     `w-full flex items-center gap-3 h-[43px] px-3 rounded-lg text-[13px] font-medium transition ${
       isActive
-        ? "bg-[#1b6bb3] text-white shadow-[0_5px_16px_rgba(15,84,145,0.20)]"
-        : "text-[#c7d7e7] hover:bg-[#154d7f] hover:text-white"
+        ? "bg-[#9d859c] text-white shadow-[0_5px_14px_rgba(157,133,156,0.28)]"
+        : "text-[#d5ced9] hover:bg-[#5c5266] hover:text-white"
     }`;
 
   // =====================================================
@@ -277,14 +319,14 @@ useEffect(() => {
 };
 
   return (
-    <div className="min-h-screen bg-[#eef3f9] text-[#173b68]">
+    <div className="min-h-screen bg-[#f6f5f8] text-[#3b4252]">
 
       {/* =====================================================
           LEFT SIDEBAR
       ====================================================== */}
 
       <aside
-        className={`fixed left-0 top-0 bottom-0 z-40 bg-[#0d3559] border-r border-[#1c4d75] transition-all duration-300 ${
+        className={`fixed left-0 top-0 bottom-0 z-40 bg-[#162a45] border-r border-[#5c5266] transition-all duration-300 ${
           collapsed ? "w-[76px]" : "w-[235px]"
         }`}
       >
@@ -292,7 +334,7 @@ useEffect(() => {
 
 {/* ================= LOGO ================= */}
 
-<div className="h-[75px] flex items-center border-b border-[#1c4d75] overflow-hidden">
+<div className="h-[75px] flex items-center border-b border-[#5c5266] overflow-hidden">
 
   <button
     type="button"
@@ -300,7 +342,7 @@ useEffect(() => {
     className="w-full h-full flex items-center justify-center cursor-pointer"
   >
     <img
-  src="/3.png"
+  src="/TIX.svg"
   alt="Company Logo"
   className={`${
     collapsed
@@ -311,14 +353,12 @@ useEffect(() => {
   </button>
 
 </div>
-
-
         {/* ================= COLLAPSE BUTTON ================= */}
 
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="absolute -right-3 top-[82px] w-7 h-7 rounded-md bg-white border border-[#dce5ef] shadow-sm flex items-center justify-center text-[#55708c] hover:text-[#1859a5] transition"
+          className="absolute -right-3 top-[82px] w-7 h-7 rounded-md bg-white border border-[#dfd9e6] shadow-sm flex items-center justify-center text-[#6c6278] hover:text-[#9d859c] transition"
         >
 
           {collapsed ? (
@@ -334,7 +374,7 @@ useEffect(() => {
         <div className="px-3 py-6">
 
           {!collapsed && (
-            <div className="px-2 mb-3 text-[10px] uppercase tracking-[1.4px] text-[#7897b2]">
+            <div className="px-2 mb-3 text-[10px] uppercase tracking-[1.4px] text-[#b4abc0]">
               Operations
             </div>
           )}
@@ -351,7 +391,7 @@ useEffect(() => {
         setTicketMenuOpen(!ticketMenuOpen);
       }
     }}
-    className="w-full flex items-center gap-3 h-[43px] px-3 rounded-lg text-[13px] font-medium text-[#c7d7e7] hover:bg-[#154d7f] hover:text-white transition"
+    className="w-full flex items-center gap-3 h-[43px] px-3 rounded-lg text-[13px] font-medium text-[#d5ced9] hover:bg-[#5c5266] hover:text-white transition"
   >
     <Ticket size={18} />
 
@@ -369,15 +409,15 @@ useEffect(() => {
   </button>
 
   {!collapsed && ticketMenuOpen && (
-    <div className="ml-4 mt-1 pl-3 border-l border-[#315a7b] space-y-1">
+    <div className="ml-4 mt-1 pl-3 border-l border-[#695e75] space-y-1">
       <NavLink
         to="/Dashboard/tickets"
         end
         className={({ isActive }) =>
           `w-full flex items-center h-[36px] px-3 rounded-md text-[12px] transition ${
             isActive
-              ? "bg-[#1b6bb3] text-white"
-              : "text-[#a9c0d5] hover:bg-[#154d7f] hover:text-white"
+              ? "bg-[#9d859c] text-white"
+              : "text-[#c4bccd] hover:bg-[#5c5266] hover:text-white"
           }`
         }
       > 
@@ -390,8 +430,8 @@ useEffect(() => {
           className={({ isActive }) =>
             `w-full flex items-center h-[36px] px-3 rounded-md text-[12px] transition ${
               isActive
-                ? "bg-[#1b6bb3] text-white"
-                : "text-[#a9c0d5] hover:bg-[#154d7f] hover:text-white"
+                ? "bg-[#9d859c] text-white"
+                : "text-[#c4bccd] hover:bg-[#5c5266] hover:text-white"
             }`
           }
         >
@@ -445,7 +485,7 @@ useEffect(() => {
   <button
     type="button"
     onClick={() => setReportsOpen(!reportsOpen)}
-    className="w-full flex items-center gap-3 h-[43px] px-3 rounded-lg text-[13px] font-medium text-[#c7d7e7] hover:bg-[#154d7f] hover:text-white transition"
+    className="w-full flex items-center gap-3 h-[43px] px-3 rounded-lg text-[13px] font-medium text-[#d5ced9] hover:bg-[#5c5266] hover:text-white transition"
   >
 
     <FileBarChart2 size={18} />
@@ -468,15 +508,15 @@ useEffect(() => {
 
   {/* Report Sub Items */}
   {!collapsed && reportsOpen && (
-    <div className="ml-4 mt-1 pl-3 border-l border-[#315a7b] space-y-1">
+    <div className="ml-4 mt-1 pl-3 border-l border-[#695e75] space-y-1">
 
       <NavLink
         to="/Dashboard/reports/ticket-summary"
         className={({ isActive }) =>
           `w-full flex items-center h-[36px] px-3 rounded-md text-[12px] transition ${
             isActive
-              ? "bg-[#1b6bb3] text-white"
-              : "text-[#a9c0d5] hover:bg-[#154d7f] hover:text-white"
+              ? "bg-[#9d859c] text-white"
+              : "text-[#c4bccd] hover:bg-[#5c5266] hover:text-white"
           }`
         }
       >
@@ -488,8 +528,8 @@ useEffect(() => {
         className={({ isActive }) =>
           `w-full flex items-center h-[36px] px-3 rounded-md text-[12px] transition ${
             isActive
-              ? "bg-[#1b6bb3] text-white"
-              : "text-[#a9c0d5] hover:bg-[#154d7f] hover:text-white"
+              ? "bg-[#9d859c] text-white"
+              : "text-[#c4bccd] hover:bg-[#5c5266] hover:text-white"
           }`
         }
       >
@@ -503,7 +543,7 @@ useEffect(() => {
 
         {/* ================= USER AREA ================= */}
 
-        <div className="absolute bottom-0 left-0 right-0 border-t border-[#1c4d75] p-3">
+        <div className="absolute bottom-0 left-0 right-0 border-t border-[#5c5266] p-3">
 
           <div
             className={`flex items-center ${
@@ -511,7 +551,7 @@ useEffect(() => {
             }`}
           >
 
-            <div className="w-9 h-9 shrink-0 rounded-full bg-[#4d7fe4] text-white flex items-center justify-center text-[13px] font-semibold">
+            <div className="w-9 h-9 shrink-0 rounded-full bg-[#9d859c] text-white flex items-center justify-center text-[13px] font-semibold">
               {username.charAt(0).toUpperCase()}
             </div>
 
@@ -523,7 +563,7 @@ useEffect(() => {
                   {username}
                 </div>
 
-                <div className="text-[#8eacc5] text-[11px] truncate">
+                <div className="text-[#b8b0c2] text-[11px] truncate">
                   {roleName}
                 </div>
 
@@ -537,7 +577,7 @@ useEffect(() => {
                 type="button"
                 onClick={handleLogout}
                 title="Logout"
-                className="ml-auto w-8 h-8 rounded-lg flex items-center justify-center text-[#8eacc5] hover:bg-[#154d7f] hover:text-white transition"
+                className="ml-auto w-8 h-8 rounded-lg flex items-center justify-center text-[#b8b0c2] hover:bg-[#5c5266] hover:text-white transition"
               >
 
                 <LogOut size={15} />
@@ -568,63 +608,90 @@ useEffect(() => {
 
         {isDashboardPage ? (
 
-          <main className="p-8">
+          <main className="p-7 lg:p-8">
 
-            {/* Welcome Section */}
+            {/* Header Banner (Work Monitoring Style) */}
 
-            <div className="flex items-center justify-between mb-7">
-                           
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 pb-4 border-b border-[#e4e0ea]">
+
+              <div className="flex items-start gap-3">
+                <span className="w-1.5 h-11 rounded-full bg-[#9d859c] mt-0.5 shrink-0" />
+                <div>
+                  <h1 className="text-[22px] font-extrabold tracking-tight text-[#3b4252] uppercase">
+                    Ticket Monitoring Dashboard
+                  </h1>
+                  <p className="text-[12px] text-[#7c788a] mt-0.5">
+                    Track Progress &bull; Stay Organized &bull; Get Things Done
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate("/Dashboard/tickets")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-[#dcd7e4] text-[12.5px] font-semibold text-[#483f52] hover:bg-[#9d859c] hover:text-white hover:border-[#9d859c] transition cursor-pointer self-start sm:self-auto shadow-2xs"
+              >
+                <span>View Tickets</span>
+                <ArrowUpRight size={15} />
+              </button>
+
             </div>
 
             {/* =====================================================
-                KPI CARDS
+                KPI CARDS (SPLIT ICON PANEL + METRIC)
             ====================================================== */}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-4">
 
               {cards.map((card) => {
 
                 const Icon = card.icon;
+                const RightIcon = card.rightIcon;
 
                 return (
 
                   <div
                     key={card.title}
                     onClick={
-                      card.title === "Total Tickets"
+                      card.clickable
                         ? () => navigate("/Dashboard/tickets")
                         : undefined
                     }
-                    className={`bg-white rounded-2xl border border-[#e0e7ef] p-5 shadow-[0_8px_25px_rgba(30,65,100,0.05)] hover:shadow-[0_12px_30px_rgba(30,65,100,0.08)] transition ${
-                      card.title === "Total Tickets"
-                        ? "cursor-pointer"
-                        : ""
+                    className={`group bg-white rounded-xl border ${card.borderColor} overflow-hidden shadow-[0_4px_16px_rgba(72,63,82,0.05)] hover:shadow-[0_10px_24px_rgba(72,63,82,0.09)] transition-all duration-200 flex items-stretch ${
+                      card.clickable ? "cursor-pointer" : ""
                     }`}
                   >
 
-                    <div className="flex items-center justify-between">
-
-                      <div className="w-11 h-11 rounded-xl bg-[#edf4fb] flex items-center justify-center text-[#1859a5]">
-                        <Icon size={21} />
-                      </div>
-
-                      <span className="text-[11px] font-medium text-[#94a2b2]">
-                        TICKET
-                      </span>
-
+                    {/* Left Colored Icon Block */}
+                    <div
+                      className={`w-14 shrink-0 flex flex-col items-center justify-center gap-1.5 ${card.panelBg}`}
+                    >
+                      <Icon size={20} strokeWidth={2.2} />
+                      <RightIcon size={14} strokeWidth={2} className="opacity-85" />
                     </div>
 
-                    <div className="mt-5">
+                    {/* Right Content Area */}
+                    <div className="flex-1 p-3.5 min-w-0 flex flex-col justify-between">
 
-                      <p className="text-[13px] text-[#8191a4]">
-                        {card.title}
-                      </p>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10.5px] font-bold tracking-wider uppercase text-[#6e6a7c] truncate">
+                          {card.title}
+                        </span>
+                        {card.clickable && (
+                          <ArrowUpRight
+                            size={13}
+                            className="text-[#8a8896] group-hover:text-[#483f52] shrink-0"
+                          />
+                        )}
+                      </div>
 
-                      <h3 className="text-[30px] font-semibold text-[#102f58] mt-1">
-                        {loading ? "—" : card.value}
-                      </h3>
+                      <div className="my-1">
+                        <h3 className={`text-[26px] font-extrabold leading-tight tracking-tight ${card.valueColor}`}>
+                          {loading ? "—" : card.value}
+                        </h3>
+                      </div>
 
-                      <p className="text-[11px] text-[#9aa7b6] mt-1">
+                      <p className={`text-[11px] font-semibold truncate ${card.subColor}`}>
                         {card.description}
                       </p>
 
@@ -646,53 +713,57 @@ useEffect(() => {
 
               {/* Ticket Overview */}
 
-              <div className="xl:col-span-2 bg-white rounded-2xl border border-[#e0e7ef] p-6 shadow-[0_8px_25px_rgba(30,65,100,0.05)]">
+              <div className="xl:col-span-2 bg-white rounded-xl border border-[#e3dfe8] p-6 shadow-[0_4px_16px_rgba(72,63,82,0.05)]">
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pb-3 border-b border-[#f0edf3]">
 
                   <div>
 
-                    <h3 className="text-[17px] font-semibold text-[#173b68]">
-                      Ticket Overview
+                    <h3 className="text-[15px] font-bold uppercase tracking-wide text-[#483f52]">
+                      Ticket Status Overview
                     </h3>
 
-                    <p className="text-[12px] text-[#8a99ab] mt-1">
+                    <p className="text-[12px] text-[#8a8896] mt-0.5">
                       Current ticket status distribution
                     </p>
 
                   </div>
 
-                  <div className="text-[12px] text-[#7c8da2]">
+                  <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#f4f1f7] text-[#6c6278]">
                     Current
-                  </div>
+                  </span>
 
                 </div>
 
-                <div className="mt-8 space-y-5">
+                <div className="mt-6 space-y-5">
 
                   <StatusBar
-                    label="Open"
-                    value={dashboard.openTickets}
-                    total={dashboard.totalTickets}
-                  />
+  label="Open"
+  value={dashboard.openTickets}
+  total={dashboard.totalTickets}
+  barColor="bg-[#c99624]"
+/>
 
-                  <StatusBar
-                    label="In Progress"
-                    value={dashboard.inProgressTickets}
-                    total={dashboard.totalTickets}
-                  />
+<StatusBar
+  label="In Progress"
+  value={dashboard.inProgressTickets}
+  total={dashboard.totalTickets}
+  barColor="bg-[#5d8cae]"
+/>
 
-                  <StatusBar
-                    label="Resolved"
-                    value={dashboard.resolvedTickets}
-                    total={dashboard.totalTickets}
-                  />
+<StatusBar
+  label="Resolved"
+  value={dashboard.resolvedTickets}
+  total={dashboard.totalTickets}
+  barColor="bg-[#537d65]"
+/>
 
-                  <StatusBar
-                    label="Closed"
-                    value={dashboard.closedTickets}
-                    total={dashboard.totalTickets}
-                  />
+<StatusBar
+  label="Closed"
+  value={dashboard.closedTickets}
+  total={dashboard.totalTickets}
+  barColor="bg-[#826fa1]"
+/>
 
                 </div>
 
@@ -700,23 +771,23 @@ useEffect(() => {
 
               {/* Priority Panel */}
 
-              <div className="bg-white rounded-2xl border border-[#e0e7ef] p-6 shadow-[0_8px_25px_rgba(30,65,100,0.05)]">
+              <div className="bg-white rounded-xl border border-[#e3dfe8] p-6 shadow-[0_4px_16px_rgba(72,63,82,0.05)]">
 
-                <h3 className="text-[17px] font-semibold text-[#173b68]">
+                <h3 className="text-[15px] font-bold uppercase tracking-wide text-[#483f52]">
                   Priority Attention
                 </h3>
 
-                <p className="text-[12px] text-[#8a99ab] mt-1">
+                <p className="text-[12px] text-[#8a8896] mt-0.5">
                   Tickets requiring attention
                 </p>
 
-                <div className="mt-7">
+                <div className="mt-6">
 
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-[#fff7ed] border border-[#f8e5c9]">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-[#fbf5f7] border border-[#ebd7de]">
 
                     <div className="flex items-center gap-3">
 
-                      <div className="w-10 h-10 rounded-lg bg-[#fff0d9] flex items-center justify-center text-[#c47a15]">
+                      <div className="w-10 h-10 rounded-lg bg-[#d693a6]/25 flex items-center justify-center text-[#a85c72]">
 
                         <AlertTriangle size={19} />
 
@@ -724,11 +795,11 @@ useEffect(() => {
 
                       <div>
 
-                        <p className="text-[13px] font-semibold text-[#6d4b1d]">
+                        <p className="text-[13px] font-semibold text-[#483f52]">
                           High / Critical
                         </p>
 
-                        <p className="text-[11px] text-[#a17b49]">
+                        <p className="text-[11px] text-[#8a8896]">
                           Priority tickets
                         </p>
 
@@ -736,7 +807,7 @@ useEffect(() => {
 
                     </div>
 
-                    <span className="text-[25px] font-semibold text-[#8b5d1b]">
+                    <span className="text-[25px] font-extrabold text-[#a85c72]">
                       {loading ? "—" : dashboard.highCriticalTickets}
                     </span>
 
@@ -774,10 +845,14 @@ useEffect(() => {
 
 // =====================================================
 // STATUS BAR
-// ORIGINAL SAME
 // =====================================================
 
-function StatusBar({ label, value, total }) {
+function StatusBar({
+  label,
+  value,
+  total,
+  barColor = "bg-[#9d859c]",
+}) {
 
   const percentage =
     total > 0 ? Math.round((value / total) * 100) : 0;
@@ -788,20 +863,20 @@ function StatusBar({ label, value, total }) {
 
       <div className="flex items-center justify-between mb-2">
 
-        <span className="text-[13px] font-medium text-[#526a85]">
+        <span className="text-[13px] font-semibold text-[#483f52]">
           {label}
         </span>
 
-        <span className="text-[12px] text-[#8a99ab]">
+        <span className="text-[12px] font-medium text-[#7c788a]">
           {value} ({percentage}%)
         </span>
 
       </div>
 
-      <div className="h-2.5 bg-[#edf2f7] rounded-full overflow-hidden">
+      <div className="h-2.5 bg-[#f1eef4] rounded-full overflow-hidden">
 
         <div
-          className="h-full bg-[#3d75ad] rounded-full transition-all duration-500"
+          className={`h-full ${barColor} rounded-full transition-all duration-500`}
           style={{ width: `${percentage}%` }}
         />
 

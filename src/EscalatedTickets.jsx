@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -189,8 +188,8 @@ function EscalatedTickets() {
 
   if (!canViewEscalatedTickets) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-center">
-        <ShieldAlert className="mx-auto mb-2 text-slate-400" size={28} />
+      <div className="rounded-xl border border-[#e3dfe8] bg-white p-6 text-center shadow-2xs">
+        <ShieldAlert className="mx-auto mb-2 text-[#9d859c]" size={28} />
         <h2 className="text-base font-semibold text-slate-800">
           Access Denied
         </h2>
@@ -202,7 +201,7 @@ function EscalatedTickets() {
   }
 
   return (
-    <div className="min-h-full space-y-4 bg-slate-50/50 p-3 sm:p-4">
+    <div className="min-h-full space-y-4 bg-[#f6f5f8] p-3 sm:p-4 text-slate-800">
 
       {/* PAGE HEADER */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -219,94 +218,117 @@ function EscalatedTickets() {
           type="button"
           onClick={loadEscalatedTickets}
           disabled={loading}
-          className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-lg border border-[#e3dfe8] bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-[#faf9fc] hover:border-[#9d859c] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
         >
           <RefreshCw
             size={14}
-            className={loading ? "animate-spin" : ""}
+            className={loading ? "animate-spin text-[#483f52]" : "text-[#483f52]"}
           />
           Refresh
         </button>
       </div>
 
-      {/* SUMMARY CARDS */}
+      {/* SUMMARY CARDS — DASHBOARD CARD DESIGN */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 
-        <div className="rounded-lg border border-slate-200 bg-white p-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500">
+        {/* CARD 1: TOTAL ESCALATED */}
+        <div className="flex items-stretch overflow-hidden rounded-xl border border-[#dce3ed] bg-[#f4f7fb] shadow-2xs">
+          <div className="w-1.5 shrink-0 bg-[#7c96b8]" />
+          <div className="flex flex-1 items-center gap-3.5 px-3.5 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/80 text-[#5b7699] border border-[#dce3ed]">
+              <Ticket size={17} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#5b7699]">
                 Total Escalated
               </p>
-              <h2 className="mt-1 text-2xl font-semibold text-slate-800">
+              <h2 className="mt-0.5 text-2xl font-bold leading-tight text-slate-900">
                 {loading ? "—" : tickets.length}
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-0.5 text-[11px] text-slate-500">
                 Tickets exceeding SLA
               </p>
             </div>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 text-slate-600">
-              <Ticket size={18} />
-            </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500">
+        {/* CARD 2: HIGH / CRITICAL */}
+        <div className="flex items-stretch overflow-hidden rounded-xl border border-[#ebd7de] bg-[#fcf4f7] shadow-2xs">
+          <div className="w-1.5 shrink-0 bg-[#c97a96]" />
+          <div className="flex flex-1 items-center gap-3.5 px-3.5 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/80 text-[#b05b7a] border border-[#ebd7de]">
+              <ShieldAlert size={17} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#b05b7a]">
                 High / Critical
               </p>
-              <h2 className="mt-1 text-2xl font-semibold text-slate-800">
+              <h2 className="mt-0.5 text-2xl font-bold leading-tight text-slate-900">
                 {loading ? "—" : highCriticalCount}
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-0.5 text-[11px] text-slate-500">
                 Requires attention
               </p>
             </div>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 text-slate-600">
-              <ShieldAlert size={18} />
-            </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-3 sm:col-span-2 xl:col-span-1">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500">
+        {/* CARD 3: CURRENT STATUS */}
+        <div
+          className={`flex items-stretch overflow-hidden rounded-xl border shadow-2xs sm:col-span-2 xl:col-span-1 ${
+            tickets.length
+              ? "border-[#efe2c6] bg-[#fdf9ef]"
+              : "border-[#d4e4d7] bg-[#f2f8f3]"
+          }`}
+        >
+          <div
+            className={`w-1.5 shrink-0 ${
+              tickets.length ? "bg-[#e3b352]" : "bg-[#7ba384]"
+            }`}
+          />
+          <div className="flex flex-1 items-center gap-3.5 px-3.5 py-3">
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/80 border ${
+                tickets.length
+                  ? "text-[#b8841e] border-[#efe2c6]"
+                  : "text-[#588262] border-[#d4e4d7]"
+              }`}
+            >
+              {tickets.length ? (
+                <Clock3 size={17} />
+              ) : (
+                <CircleCheck size={17} />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p
+                className={`text-[10.5px] font-semibold uppercase tracking-wide ${
+                  tickets.length ? "text-[#b8841e]" : "text-[#588262]"
+                }`}
+              >
                 Current Status
               </p>
-              <h2 className="mt-1 text-base font-semibold text-slate-800">
+              <h2 className="mt-0.5 text-base font-bold leading-tight text-slate-900">
                 {loading
                   ? "Loading..."
                   : tickets.length
                   ? "Action Required"
                   : "All Clear"}
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-0.5 text-[11px] text-slate-500">
                 {tickets.length
                   ? "Review overdue tickets"
                   : "No overdue tickets found"}
               </p>
-            </div>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-100 text-slate-600">
-              {tickets.length ? (
-                <Clock3 size={18} />
-              ) : (
-                <CircleCheck size={18} />
-              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* TICKET TABLE */}
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-[#e3dfe8] bg-white shadow-2xs">
 
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#e3dfe8] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-800">
               Overdue Ticket List
@@ -326,14 +348,14 @@ function EscalatedTickets() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Search tickets..."
-              className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-1 focus:ring-blue-100"
+              className="h-8 w-full rounded-lg border border-slate-200 bg-[#faf9fc] pl-8 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3 py-2">
+        <div className="flex items-center justify-between border-b border-[#e3dfe8] bg-[#faf9fc] px-3 py-2">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#9d859c]" />
             SLA Breached
           </div>
           <span className="text-xs text-slate-500">
@@ -344,7 +366,7 @@ function EscalatedTickets() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-10">
             <RefreshCw
-              className="mb-2 animate-spin text-slate-400"
+              className="mb-2 animate-spin text-[#9d859c]"
               size={20}
             />
             <p className="text-xs text-slate-500">
@@ -353,13 +375,13 @@ function EscalatedTickets() {
           </div>
         ) : error ? (
           <div className="p-3">
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
               <p className="font-semibold">Unable to load tickets</p>
               <p className="mt-1">{error}</p>
               <button
                 type="button"
                 onClick={loadEscalatedTickets}
-                className="mt-2 font-semibold underline underline-offset-2"
+                className="mt-2 font-semibold underline underline-offset-2 cursor-pointer"
               >
                 Try again
               </button>
@@ -367,7 +389,7 @@ function EscalatedTickets() {
           </div>
         ) : filteredTickets.length === 0 ? (
           <div className="px-4 py-10 text-center">
-            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-md bg-slate-100 text-slate-400">
+            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-[#f4f1f7] text-[#483f52]">
               <Ticket size={20} />
             </div>
             <h3 className="text-sm font-medium text-slate-700">
@@ -385,7 +407,7 @@ function EscalatedTickets() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] border-collapse text-left">
               <thead>
-                <tr className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <tr className="bg-[#faf9fc] text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-3 py-2.5">Ticket</th>
                   <th className="px-3 py-2.5">Title</th>
                   <th className="px-3 py-2.5">Priority</th>
@@ -395,7 +417,7 @@ function EscalatedTickets() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#ede9f2]">
                 {filteredTickets.map((ticket, index) => {
                   const ticketID = getValue(
                     ticket,
@@ -434,31 +456,31 @@ function EscalatedTickets() {
 
                   const priorityClass =
                     normalizedPriority === "critical"
-                      ? "bg-red-50 text-red-700"
+                      ? "bg-rose-50 text-rose-700 border border-rose-200"
                       : normalizedPriority === "high"
-                      ? "bg-orange-50 text-orange-700"
+                      ? "bg-orange-50 text-orange-700 border border-orange-200"
                       : normalizedPriority === "medium"
-                      ? "bg-amber-50 text-amber-700"
-                      : "bg-slate-100 text-slate-600";
+                      ? "bg-amber-50 text-amber-700 border border-amber-200"
+                      : "bg-[#f4f1f7] text-[#5c5266] border border-[#ded8e6]";
 
                   const normalizedStatus = String(status || "").toLowerCase();
 
                   const statusClass =
                     normalizedStatus === "open"
-                      ? "bg-blue-50 text-blue-700"
+                      ? "bg-amber-50 text-amber-700 border border-amber-200"
                       : normalizedStatus === "in progress"
-                      ? "bg-amber-50 text-amber-700"
+                      ? "bg-sky-50 text-sky-700 border border-sky-200"
                       : normalizedStatus === "pending"
-                      ? "bg-violet-50 text-violet-700"
-                      : "bg-slate-100 text-slate-600";
+                      ? "bg-[#f4f1f7] text-[#483f52] border border-[#ded8e6]"
+                      : "bg-slate-100 text-slate-600 border border-slate-200";
 
                   return (
                     <tr
                       key={ticketID || `${ticketNo}-${index}`}
-                      className="transition hover:bg-slate-50"
+                      className="transition hover:bg-[#fcfbfe]"
                     >
                       <td className="whitespace-nowrap px-3 py-2.5">
-                        <span className="text-xs font-semibold text-blue-700">
+                        <span className="text-xs font-semibold text-[#483f52]">
                           {ticketNo || ticketID || "Ticket"}
                         </span>
                       </td>
@@ -472,7 +494,7 @@ function EscalatedTickets() {
                       <td className="whitespace-nowrap px-3 py-2.5">
                         {priority ? (
                           <span
-                            className={`inline-flex rounded px-2 py-1 text-[11px] font-medium ${priorityClass}`}
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${priorityClass}`}
                           >
                             {priorityText}
                           </span>
@@ -483,7 +505,7 @@ function EscalatedTickets() {
 
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span
-                          className={`inline-flex rounded px-2 py-1 text-[11px] font-medium ${statusClass}`}
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass}`}
                         >
                           {status || "-"}
                         </span>
@@ -491,7 +513,7 @@ function EscalatedTickets() {
 
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f4f1f7] text-[#483f52]">
                             <UserRound size={14} />
                           </div>
                           <span className="text-xs font-medium text-slate-700">
@@ -502,7 +524,7 @@ function EscalatedTickets() {
 
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                          <Clock3 size={13} className="text-slate-400" />
+                          <Clock3 size={13} className="text-[#9d859c]" />
                           {formatDateTime(dueDate)}
                         </div>
                         <span className="mt-0.5 block text-[11px] text-slate-400">
@@ -517,13 +539,13 @@ function EscalatedTickets() {
           </div>
         )}
 
-        <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50/50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-t border-[#e3dfe8] bg-[#faf9fc] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">
             Showing {loading ? 0 : filteredTickets.length} of{" "}
             {loading ? 0 : tickets.length} tickets
           </p>
           <p className="flex items-center gap-1.5 text-xs text-slate-500">
-            <AlertTriangle size={12} className="text-slate-400" />
+            <AlertTriangle size={12} className="text-[#9d859c]" />
             Overdue tickets require follow-up
           </p>
         </div>

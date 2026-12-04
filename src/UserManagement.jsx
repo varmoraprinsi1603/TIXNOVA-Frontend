@@ -41,18 +41,18 @@ function UserManagement() {
   const messageRef = useRef(null);
   const errorRef = useRef(null);
   useEffect(() => {
-  if (message) {
-    messageRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  } else if (error) {
-    errorRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }
-}, [message, error]);
+    if (message) {
+      messageRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    } else if (error) {
+      errorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [message, error]);
 
   const [formData, setFormData] = useState({
     UserID: 0,
@@ -100,16 +100,16 @@ function UserManagement() {
   };
 
   // =========================================================
-// SHOW / HIDE SELECTED USER PASSWORD
-// =========================================================
+  // SHOW / HIDE SELECTED USER PASSWORD
+  // =========================================================
 
-const getSelectedPassword = () => {
-  return (
-    selectedUser?.Password ??
-    selectedUser?.password ??
-    ""
-  );
-};
+  const getSelectedPassword = () => {
+    return (
+      selectedUser?.Password ??
+      selectedUser?.password ??
+      ""
+    );
+  };
 
   // =========================================================
   // GET USER LIST
@@ -560,7 +560,7 @@ const getSelectedPassword = () => {
     const payload = {
       UserID: Number(formData.UserID),
       UserName: formData.UserName,
-      
+
       EmailID: formData.EmailID,
       Mobile: formData.Mobile,
       RoleID: Number(formData.RoleID),
@@ -593,7 +593,7 @@ const getSelectedPassword = () => {
     return result;
   };
 
-    // =========================================================
+  // =========================================================
   // CHANGE USER PASSWORD
   // =========================================================
 
@@ -634,8 +634,8 @@ const getSelectedPassword = () => {
       if (!response.ok) {
         throw new Error(
           result?.Message ||
-          result?.message ||
-          "Unable to change password."
+            result?.message ||
+            "Unable to change password."
         );
       }
 
@@ -711,7 +711,6 @@ const getSelectedPassword = () => {
     }
   };
 
-  
   // =========================================================
   // ACTIVATE / DEACTIVATE USER
   // =========================================================
@@ -782,8 +781,6 @@ const getSelectedPassword = () => {
     }
   };
 
-
-
   // =========================================================
   // CLEAR FILTERS
   // =========================================================
@@ -799,7 +796,7 @@ const getSelectedPassword = () => {
   // =========================================================
 
   return (
-    <div className="min-h-[calc(100vh-50px)] bg-[#eef1f5] p-4 font-sans text-[#202833]">
+    <div className="min-h-[calc(100vh-50px)] bg-[#f6f5f8] p-4 font-sans text-slate-800">
 
       {/* =====================================================
           HEADER
@@ -807,11 +804,11 @@ const getSelectedPassword = () => {
 
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h1 className="text-[20px] font-bold tracking-wide text-[#202833]">
+          <h1 className="text-[20px] font-bold tracking-wide text-slate-800">
             USER MANAGEMENT
           </h1>
 
-          <p className="mt-1 text-[12px] text-[#7b858f]">
+          <p className="mt-1 text-[12px] text-slate-500">
             Manage users, roles and account status
           </p>
         </div>
@@ -820,7 +817,7 @@ const getSelectedPassword = () => {
           <button
             type="button"
             onClick={openNewUser}
-            className="flex h-[38px] items-center gap-1.5 rounded bg-[#154d7f] px-4 text-[12px] font-semibold text-white transition hover:bg-[#26394b]"
+            className="flex h-[38px] items-center gap-1.5 rounded-lg bg-[#483f52] px-4 text-[12px] font-semibold text-white transition hover:bg-[#5c5266] cursor-pointer"
           >
             <span className="text-[17px]">＋</span>
             New User
@@ -833,28 +830,28 @@ const getSelectedPassword = () => {
       ====================================================== */}
 
       {message && (
-  <div
-    ref={messageRef}
-    className="mb-3 rounded border border-[#c8ddd0] bg-[#f2f8f4] px-3 py-2 text-[12px] text-[#3f6f55]"
-  >
-    {message}
-  </div>
-)}
+        <div
+          ref={messageRef}
+          className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700"
+        >
+          {message}
+        </div>
+      )}
       {error && (
-  <div
-    ref={errorRef}
-    className="mb-3 rounded border border-[#e2caca] bg-[#fff6f6] px-3 py-2 text-[12px] text-[#a15b5b]"
-  >
-    {error}
-  </div>
-)}
+        <div
+          ref={errorRef}
+          className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-700"
+        >
+          {error}
+        </div>
+      )}
 
-      {/* ===================================================== 
+      {/* =====================================================
           PERMISSION CHECK + USER VIEW
       ====================================================== */}
 
       {permissionLoading ? (
-        <div className="rounded border border-[#dce1e6] bg-white p-8 text-center text-[12px] text-[#66717b]">
+        <div className="rounded-xl border border-[#e3dfe8] bg-white p-8 text-center text-[12px] text-slate-500 shadow-2xs">
           Checking permissions...
         </div>
       ) : canViewUsers ? (
@@ -865,49 +862,49 @@ const getSelectedPassword = () => {
 
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
 
-            <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded bg-[#edf1f4] text-[18px] text-[#34495e]">
+            <div className="flex items-center gap-3 rounded-xl border border-[#e3dfe8] bg-white p-3 shadow-2xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f4f1f7] text-[18px] text-[#483f52]">
                 👥
               </div>
 
               <div>
-                <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
+                <div className="text-[10px] font-bold tracking-wider text-slate-400">
                   TOTAL USERS
                 </div>
 
-                <div className="text-[20px] font-bold text-[#273746]">
+                <div className="text-[20px] font-bold text-slate-800">
                   {totalUsers}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded bg-[#edf4ef] text-[17px] text-[#3f6f55]">
+            <div className="flex items-center gap-3 rounded-xl border border-[#e3dfe8] bg-white p-3 shadow-2xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-[17px] text-emerald-700">
                 ●
               </div>
 
               <div>
-                <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
+                <div className="text-[10px] font-bold tracking-wider text-slate-400">
                   ACTIVE
                 </div>
 
-                <div className="text-[20px] font-bold text-[#273746]">
+                <div className="text-[20px] font-bold text-slate-800">
                   {activeUsers}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded border border-[#dce1e6] bg-white p-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f7eeee] text-[17px] text-[#a15b5b]">
+            <div className="flex items-center gap-3 rounded-xl border border-[#e3dfe8] bg-white p-3 shadow-2xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-rose-50 text-[17px] text-rose-700">
                 ●
               </div>
 
               <div>
-                <div className="text-[10px] font-bold tracking-wider text-[#89919a]">
+                <div className="text-[10px] font-bold tracking-wider text-slate-400">
                   INACTIVE
                 </div>
 
-                <div className="text-[20px] font-bold text-[#273746]">
+                <div className="text-[20px] font-bold text-slate-800">
                   {inactiveUsers}
                 </div>
               </div>
@@ -919,10 +916,10 @@ const getSelectedPassword = () => {
               FILTER BAR
           ====================================================== */}
 
-          <div className="mb-3 flex flex-col gap-2 rounded border border-[#dce1e6] bg-white p-2 md:flex-row">
+          <div className="mb-3 flex flex-col gap-2 rounded-xl border border-[#e3dfe8] bg-white p-2 shadow-2xs md:flex-row">
 
-            <div className="flex h-7 flex-1 items-center rounded border border-[#d4d9de] px-2.5">
-              <span className="mr-2 text-[18px] text-[#8a949e]">
+            <div className="flex h-7 flex-1 items-center rounded-lg border border-slate-200 bg-[#faf9fc] px-2.5 focus-within:border-[#9d859c] focus-within:bg-white">
+              <span className="mr-2 text-[18px] text-slate-400">
                 ⌕
               </span>
 
@@ -933,7 +930,7 @@ const getSelectedPassword = () => {
                   setSearch(e.target.value)
                 }
                 placeholder="Search user, username, email or mobile..."
-                className="w-full border-0 bg-transparent text-[12px] outline-none placeholder:text-[#9aa2a9]"
+                className="w-full border-0 bg-transparent text-[12px] text-slate-700 outline-none placeholder:text-slate-400"
               />
             </div>
 
@@ -942,7 +939,7 @@ const getSelectedPassword = () => {
               onChange={(e) =>
                 setRoleFilter(e.target.value)
               }
-              className="h-7 min-w-[150px] rounded border border-[#d4d9de] bg-white px-2 text-[12px] text-[#394652] outline-none focus:border-[#52718f]"
+              className="h-7 min-w-[150px] rounded-lg border border-slate-200 bg-[#faf9fc] px-2 text-[12px] text-slate-700 outline-none focus:border-[#9d859c] focus:bg-white"
             >
               <option value="">
                 All Roles
@@ -963,7 +960,7 @@ const getSelectedPassword = () => {
               onChange={(e) =>
                 setStatusFilter(e.target.value)
               }
-              className="h-7 min-w-[145px] rounded border border-[#d4d9de] bg-white px-2 text-[12px] text-[#394652] outline-none focus:border-[#52718f]"
+              className="h-7 min-w-[145px] rounded-lg border border-slate-200 bg-[#faf9fc] px-2 text-[12px] text-slate-700 outline-none focus:border-[#9d859c] focus:bg-white"
             >
               <option value="">
                 All Status
@@ -982,7 +979,7 @@ const getSelectedPassword = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="h-8 rounded border border-[#d4d9de] bg-white px-3 text-[11px] font-semibold text-[#66717b] hover:bg-[#f4f5f6]"
+                className="h-8 rounded-lg border border-[#e3dfe8] bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-[#faf9fc] cursor-pointer"
               >
                 Clear
               </button>
@@ -994,20 +991,20 @@ const getSelectedPassword = () => {
               MAIN WORKSPACE
           ====================================================== */}
 
-          <div className="grid min-h-[540px] grid-cols-1 overflow-hidden rounded border border-[#d7dde2] bg-white lg:grid-cols-[390px_1fr]">
+          <div className="grid min-h-[540px] grid-cols-1 overflow-hidden rounded-xl border border-[#e3dfe8] bg-white shadow-2xs lg:grid-cols-[390px_1fr]">
 
             {/* ===================================================
                 USER LIST
             ==================================================== */}
 
-            <div className="border-b border-[#dfe4e8] bg-[#f8f9fa] lg:border-b-0 lg:border-r">
+            <div className="border-b border-[#e3dfe8] bg-[#faf9fc] lg:border-b-0 lg:border-r">
 
-              <div className="flex h-12 items-center justify-between border-b border-[#dfe4e8] px-4">
-                <span className="text-[11px] font-bold tracking-wider text-[#56616b]">
+              <div className="flex h-12 items-center justify-between border-b border-[#e3dfe8] px-4">
+                <span className="text-[11px] font-bold tracking-wider text-[#5c5266]">
                   USERS
                 </span>
 
-                <span className="rounded-full bg-[#34495e] px-2 py-0.5 text-[10px] text-white">
+                <span className="rounded-full bg-[#483f52] px-2 py-0.5 text-[10px] font-semibold text-white">
                   {filteredUsers.length}
                 </span>
               </div>
@@ -1015,11 +1012,11 @@ const getSelectedPassword = () => {
               <div className="max-h-[540px] overflow-y-auto p-2">
 
                 {loading ? (
-                  <div className="py-10 text-center text-[12px] text-[#8b949d]">
+                  <div className="py-10 text-center text-[12px] text-slate-400">
                     Loading users...
                   </div>
                 ) : filteredUsers.length === 0 ? (
-                  <div className="py-10 text-center text-[12px] text-[#8b949d]">
+                  <div className="py-10 text-center text-[12px] text-slate-400">
                     No users found.
                   </div>
                 ) : (
@@ -1055,31 +1052,31 @@ const getSelectedPassword = () => {
                         onClick={() =>
                           setSelectedUser(user)
                         }
-                        className={`mb-1 flex w-full items-center gap-2.5 rounded border p-2.5 text-left transition ${
+                        className={`mb-1 flex w-full items-center gap-2.5 rounded-lg border p-2.5 text-left transition cursor-pointer ${
                           isSelected
-                            ? "border-[#cbd3da] bg-white shadow-sm"
-                            : "border-transparent hover:bg-[#eef2f5]"
+                            ? "border-[#9d859c] bg-white shadow-2xs"
+                            : "border-transparent hover:bg-[#f4f1f7]"
                         }`}
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#123f66] text-[12px] font-bold text-white">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#483f52] text-[12px] font-bold text-white">
                           {getInitials(loginName)}
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="mt-0.5 truncate text-[12px] font-semibold text-[#35424e]">
+                          <div className="mt-0.5 truncate text-[12px] font-semibold text-slate-800">
                             {loginName || "-"}
                           </div>
 
                           <div className="mt-1.5 flex items-center gap-2">
-                            <span className="text-[10px] text-[#69747e]">
+                            <span className="text-[10px] text-slate-500">
                               {roleName}
                             </span>
 
                             <span
                               className={`text-[10px] font-semibold ${
                                 isActive
-                                  ? "text-[#3f6f55]"
-                                  : "text-[#a15b5b]"
+                                  ? "text-emerald-700"
+                                  : "text-rose-700"
                               }`}
                             >
                               ●{" "}
@@ -1090,7 +1087,7 @@ const getSelectedPassword = () => {
                           </div>
                         </div>
 
-                        <span className="text-[20px] text-[#a2aab1]">
+                        <span className="text-[20px] text-slate-400">
                           ›
                         </span>
                       </button>
@@ -1108,12 +1105,12 @@ const getSelectedPassword = () => {
             <div className="bg-white">
 
               {!selectedUser ? (
-                <div className="flex min-h-[540px] flex-col items-center justify-center text-[#8d969f]">
+                <div className="flex min-h-[540px] flex-col items-center justify-center text-slate-400">
                   <div className="text-[38px]">
                     👤
                   </div>
 
-                  <h3 className="mt-3 text-[15px] font-semibold text-[#56616b]">
+                  <h3 className="mt-3 text-[15px] font-semibold text-slate-700">
                     No User Selected
                   </h3>
 
@@ -1125,10 +1122,10 @@ const getSelectedPassword = () => {
                 <>
                   {/* PROFILE HEADER */}
 
-                  <div className="flex flex-col justify-between gap-4 border-b border-[#e0e4e7] p-5 md:flex-row md:items-center">
+                  <div className="flex flex-col justify-between gap-4 border-b border-[#e3dfe8] p-5 md:flex-row md:items-center">
 
                     <div className="flex items-center gap-3">
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-[#123f66] text-[16px] font-bold text-white">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#483f52] text-[16px] font-bold text-white">
                         {getInitials(
                           selectedUser.UserName ??
                             selectedUser.userName ??
@@ -1137,7 +1134,7 @@ const getSelectedPassword = () => {
                       </div>
 
                       <div>
-                        <h2 className="text-[18px] font-bold text-[#273746]">
+                        <h2 className="text-[18px] font-bold text-slate-800">
                           {selectedUser.UserName ??
                             selectedUser.userName ??
                             "-"}
@@ -1147,8 +1144,8 @@ const getSelectedPassword = () => {
                           className={`mt-1 text-[10px] font-semibold ${
                             (selectedUser.IsActive ??
                               selectedUser.isActive)
-                              ? "text-[#3f6f55]"
-                              : "text-[#a15b5b]"
+                              ? "text-emerald-700"
+                              : "text-rose-700"
                           }`}
                         >
                           ●{" "}
@@ -1168,160 +1165,157 @@ const getSelectedPassword = () => {
                           onClick={() =>
                             openEditUser(selectedUser)
                           }
-                          className="h-8 rounded border border-[#34495e] bg-white px-3 text-[11px] font-semibold text-[#34495e] hover:bg-[#f3f5f6]"
+                          className="h-8 rounded-lg border border-[#e3dfe8] bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-[#faf9fc] cursor-pointer"
                         >
                           Edit
                         </button>
                       )}
 
-                      
-  {canViewUsers &&
-    canDeactivateUser &&
-    (selectedUser.IsActive ??
-      selectedUser.isActive) === true && (
-      <button
-        type="button"
-        onClick={() =>
-          handleUserStatusChange(selectedUser)
-        }
-        className="h-8 rounded border border-[#d8b8b8] bg-[#fff8f8] px-3 text-[11px] font-semibold text-[#a15b5b] hover:bg-[#fff0f0]"
-      >
-        Deactivate
-      </button>
-    )}
+                      {canViewUsers &&
+                        canDeactivateUser &&
+                        (selectedUser.IsActive ??
+                          selectedUser.isActive) === true && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUserStatusChange(selectedUser)
+                            }
+                            className="h-8 rounded-lg border border-rose-200 bg-rose-50 px-3 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                          >
+                            Deactivate
+                          </button>
+                        )}
 
-  {canViewUsers &&
-    canDeactivateUser &&
-    (selectedUser.IsActive ??
-      selectedUser.isActive) === false && (
-      <button
-        type="button"
-        onClick={() =>
-          handleUserStatusChange(selectedUser)
-        }
-        className="h-8 rounded border border-[#b8d8c2] bg-[#f4faf5] px-3 text-[11px] font-semibold text-[#3f6f55] hover:bg-[#eaf5ed]"
-      >
-        Activate
-      </button>
-    )}
-
+                      {canViewUsers &&
+                        canDeactivateUser &&
+                        (selectedUser.IsActive ??
+                          selectedUser.isActive) === false && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUserStatusChange(selectedUser)
+                            }
+                            className="h-8 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                          >
+                            Activate
+                          </button>
+                        )}
 
                     </div>
                   </div>
 
-                  
-{/* INFORMATION */}
+                  {/* INFORMATION */}
 
-<div className="border-b border-[#e7eaed] p-5">
+                  <div className="border-b border-[#e3dfe8] p-5">
 
-  <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
-    USER INFORMATION
-  </div>
+                    <div className="mb-3 text-[10px] font-bold tracking-wider text-[#5c5266]">
+                      USER INFORMATION
+                    </div>
 
-  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
 
-    {/* USERNAME */}
-    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-        USERNAME
-      </div>
+                      {/* USERNAME */}
+                      <div className="rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400">
+                          USERNAME
+                        </div>
 
-      <div className="text-[12px] font-semibold text-[#35424e]">
-        {selectedUser.UserName ?? selectedUser.userName ?? "-"}
-      </div>
-    </div>
+                        <div className="text-[12px] font-semibold text-slate-800">
+                          {selectedUser.UserName ?? selectedUser.userName ?? "-"}
+                        </div>
+                      </div>
 
-    {/* EMAIL */}
-    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-        EMAIL ADDRESS
-      </div>
+                      {/* EMAIL */}
+                      <div className="rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400">
+                          EMAIL ADDRESS
+                        </div>
 
-      <div className="break-all text-[12px] font-semibold text-[#35424e]">
-        {selectedUser.EmailID ?? selectedUser.emailID ?? "-"}
-      </div>
-    </div>
+                        <div className="break-all text-[12px] font-semibold text-slate-800">
+                          {selectedUser.EmailID ?? selectedUser.emailID ?? "-"}
+                        </div>
+                      </div>
 
-    {/* MOBILE */}
-    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-        MOBILE NUMBER
-      </div>
+                      {/* MOBILE */}
+                      <div className="rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400">
+                          MOBILE NUMBER
+                        </div>
 
-      <div className="text-[12px] font-semibold text-[#35424e]">
-        {selectedUser.Mobile ?? selectedUser.mobile ?? "-"}
-      </div>
-    </div>
+                        <div className="text-[12px] font-semibold text-slate-800">
+                          {selectedUser.Mobile ?? selectedUser.mobile ?? "-"}
+                        </div>
+                      </div>
 
-    {/* ROLE */}
-    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-        ROLE
-      </div>
+                      {/* ROLE */}
+                      <div className="rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400">
+                          ROLE
+                        </div>
 
-      <div className="text-[12px] font-semibold text-[#35424e]">
-        {selectedUser.RoleName ?? selectedUser.roleName ?? "-"}
-      </div>
-    </div>
+                        <div className="text-[12px] font-semibold text-slate-800">
+                          {selectedUser.RoleName ?? selectedUser.roleName ?? "-"}
+                        </div>
+                      </div>
 
-    {/* ACCOUNT STATUS */}
-    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-        ACCOUNT STATUS
-      </div>
+                      {/* ACCOUNT STATUS */}
+                      <div className="rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400">
+                          ACCOUNT STATUS
+                        </div>
 
-      <div
-        className={`text-[12px] font-semibold ${
-          (selectedUser.IsActive ?? selectedUser.isActive)
-            ? "text-[#3f6f55]"
-            : "text-[#a15b5b]"
-        }`}
-      >
-        ●{" "}
-        {(selectedUser.IsActive ?? selectedUser.isActive)
-          ? "Active"
-          : "Inactive"}
-      </div>
-    </div>
+                        <div
+                          className={`text-[12px] font-semibold ${
+                            (selectedUser.IsActive ?? selectedUser.isActive)
+                              ? "text-emerald-700"
+                              : "text-rose-700"
+                          }`}
+                        >
+                          ●{" "}
+                          {(selectedUser.IsActive ?? selectedUser.isActive)
+                            ? "Active"
+                            : "Inactive"}
+                        </div>
+                      </div>
 
-    {/* PASSWORD */}
-    <div className="rounded border border-[#e2e6e9] bg-[#f7f8f9] p-3">
-      <div className="mb-1 text-[9px] font-bold tracking-wider text-[#8a949d]">
-        PASSWORD
-      </div>
+                      {/* PASSWORD */}
+                      <div className="rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                        <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400">
+                          PASSWORD
+                        </div>
 
-      <div className="flex items-center gap-2">
-        <input
-          type={showSelectedPassword ? "text" : "password"}
-          value={getSelectedPassword()}
-          readOnly
-          className="h-7 min-w-0 flex-1 border-0 bg-transparent text-[12px] font-semibold text-[#35424e] outline-none"
-        />
+                        <div className="flex items-center gap-2">
+                          <input
+                            type={showSelectedPassword ? "text" : "password"}
+                            value={getSelectedPassword()}
+                            readOnly
+                            className="h-7 min-w-0 flex-1 border-0 bg-transparent text-[12px] font-semibold text-slate-800 outline-none"
+                          />
 
-        <button
-          type="button"
-          onClick={() =>
-            setShowSelectedPassword((previous) => !previous)
-          }
-          className="shrink-0 rounded border border-[#d5dbe0] bg-white px-2 py-1 text-[10px] font-semibold text-[#34495e] hover:bg-[#eef1f4]"
-          title={showSelectedPassword ? "Hide password" : "Show password"}
-        >
-          {showSelectedPassword ? "Hide" : "Show"}
-        </button>
-      </div>
-    </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowSelectedPassword((previous) => !previous)
+                            }
+                            className="shrink-0 rounded-lg border border-[#e3dfe8] bg-white px-2 py-1 text-[10px] font-semibold text-[#483f52] hover:bg-[#f4f1f7] cursor-pointer"
+                            title={showSelectedPassword ? "Hide password" : "Show password"}
+                          >
+                            {showSelectedPassword ? "Hide" : "Show"}
+                          </button>
+                        </div>
+                      </div>
 
-  </div>
-</div>
+                    </div>
+                  </div>
 
-{/* ROLE */}
+                  {/* ROLE */}
                   <div className="p-5">
-                    <div className="mb-3 text-[10px] font-bold tracking-wider text-[#8a949d]">
+                    <div className="mb-3 text-[10px] font-bold tracking-wider text-[#5c5266]">
                       ACCOUNT ROLE
                     </div>
 
-                    <div className="flex items-center gap-3 rounded border border-[#dfe4e8] p-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded bg-[#123f66] text-[12px] font-bold text-white">
+                    <div className="flex items-center gap-3 rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#483f52] text-[12px] font-bold text-white">
                         {getInitials(
                           selectedUser.RoleName ??
                             selectedUser.roleName ??
@@ -1330,13 +1324,13 @@ const getSelectedPassword = () => {
                       </div>
 
                       <div>
-                        <div className="text-[12px] font-bold text-[#35424e]">
+                        <div className="text-[12px] font-bold text-slate-800">
                           {selectedUser.RoleName ??
                             selectedUser.roleName ??
                             "-"}
                         </div>
 
-                        <div className="mt-0.5 text-[10px] text-[#8a949d]">
+                        <div className="mt-0.5 text-[10px] text-slate-500">
                           Role assigned to this system user.
                         </div>
                       </div>
@@ -1349,7 +1343,7 @@ const getSelectedPassword = () => {
           </div>
         </>
       ) : (
-        <div className="rounded border border-[#dce1e6] bg-white p-8 text-center text-[12px] text-[#66717b]">
+        <div className="rounded-xl border border-[#e3dfe8] bg-white p-8 text-center text-[12px] text-slate-500 shadow-2xs">
           {canCreateUser
             ? "User list is hidden because you do not have View Users permission. You can still create a new user."
             : "You need View Users permission to see the user list and manage existing users."}
@@ -1374,19 +1368,19 @@ const getSelectedPassword = () => {
 
           {/* Panel */}
 
-          <div className="fixed right-0 top-0 z-[100] flex h-screen w-full max-w-[390px] flex-col bg-white shadow-[-5px_0_20px_rgba(0,0,0,0.15)]">
+          <div className="fixed right-0 top-0 z-[100] flex h-screen w-full max-w-[390px] flex-col border-l border-[#e3dfe8] bg-white shadow-[-5px_0_20px_rgba(0,0,0,0.12)]">
 
             {/* PANEL HEADER */}
 
-            <div className="flex items-center justify-between border-b border-[#e0e4e7] p-4">
+            <div className="flex items-center justify-between border-b border-[#e3dfe8] bg-[#faf9fc] p-4">
               <div>
-                <div className="text-[14px] font-bold tracking-wide text-[#273746]">
+                <div className="text-[14px] font-bold tracking-wide text-slate-800">
                   {editingUser
                     ? "EDIT USER"
                     : "NEW USER"}
                 </div>
 
-                <div className="mt-1 text-[10px] text-[#8b949d]">
+                <div className="mt-1 text-[10px] text-slate-500">
                   {editingUser
                     ? "Update user information"
                     : "Create a new system user"}
@@ -1399,7 +1393,7 @@ const getSelectedPassword = () => {
                 onClick={() =>
                   setShowPanel(false)
                 }
-                className="flex h-7 w-7 items-center justify-center rounded bg-[#f0f2f4] text-[19px] text-[#5f6972] hover:bg-[#e5e8ea] disabled:opacity-50"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e3dfe8] bg-white text-[19px] text-slate-600 hover:bg-[#f4f1f7] disabled:opacity-50 cursor-pointer"
               >
                 ×
               </button>
@@ -1417,9 +1411,9 @@ const getSelectedPassword = () => {
                 {/* USERNAME */}
 
                 <div className="mb-3">
-                  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+                  <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
                     USERNAME{" "}
-                    <span className="text-[#a15b5b]">
+                    <span className="text-rose-600">
                       *
                     </span>
                   </label>
@@ -1430,67 +1424,66 @@ const getSelectedPassword = () => {
                     value={formData.UserName}
                     onChange={handleChange}
                     placeholder="Enter username"
-                    className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-2.5 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
                   />
                 </div>
 
-               {/* PASSWORD */}
-{editingUser ? (
-  <div className="mb-3">
-    <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
-      PASSWORD
-    </label>
+                {/* PASSWORD */}
+                {editingUser ? (
+                  <div className="mb-3">
+                    <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
+                      PASSWORD
+                    </label>
 
-    <div className="flex items-center gap-2">
-      <input
-        type="password"
-        value="********"
-        readOnly
-        className="h-9 w-full rounded border border-[#d5dbe0] bg-[#f5f6f7] px-2.5 text-[12px] text-[#34424e] outline-none"
-      />
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="password"
+                        value="********"
+                        readOnly
+                        className="h-9 w-full rounded-lg border border-[#e3dfe8] bg-[#faf9fc] px-2.5 text-[12px] text-slate-800 outline-none"
+                      />
 
-      <button
-        type="button"
-        onClick={() => {
-          setNewPassword("");
-          setConfirmNewPassword("");
-          setShowPasswordModal(true);
-        }}
-        className="h-9 shrink-0 rounded bg-[#315b7d] px-3 text-[11px] font-semibold text-white hover:bg-[#264965]"
-      >
-        Change Password
-      </button>
-    </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewPassword("");
+                          setConfirmNewPassword("");
+                          setShowPasswordModal(true);
+                        }}
+                        className="h-9 shrink-0 rounded-lg bg-[#483f52] px-3 text-[11px] font-semibold text-white hover:bg-[#5c5266] cursor-pointer"
+                      >
+                        Change Password
+                      </button>
+                    </div>
 
-    <div className="mt-1 text-[9px] text-[#8a949d]">
-      Use Change Password to set a new password.
-    </div>
-  </div>
-) : (
-  <div className="mb-3">
-    <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
-      PASSWORD
-      <span className="text-[#a15b5b]"> *</span>
-    </label>
+                    <div className="mt-1 text-[9px] text-slate-400">
+                      Use Change Password to set a new password.
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mb-3">
+                    <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
+                      PASSWORD
+                      <span className="text-rose-600"> *</span>
+                    </label>
 
-    <input
-      type="password"
-      name="Password"
-      value={formData.Password}
-      onChange={handleChange}
-      placeholder="Enter password"
-      className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
-    />
-  </div>
-  
-)}
+                    <input
+                      type="password"
+                      name="Password"
+                      value={formData.Password}
+                      onChange={handleChange}
+                      placeholder="Enter password"
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-2.5 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
+                    />
+                  </div>
+                )}
 
                 {/* EMAIL */}
 
                 <div className="mb-3">
-                  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+                  <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
                     EMAIL ADDRESS{" "}
-                    <span className="text-[#a15b5b]">
+                    <span className="text-rose-600">
                       *
                     </span>
                   </label>
@@ -1501,14 +1494,14 @@ const getSelectedPassword = () => {
                     value={formData.EmailID}
                     onChange={handleChange}
                     placeholder="Enter email address"
-                    className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-2.5 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
                   />
                 </div>
 
                 {/* MOBILE */}
 
                 <div className="mb-3">
-                  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+                  <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
                     MOBILE NUMBER
                   </label>
 
@@ -1518,16 +1511,16 @@ const getSelectedPassword = () => {
                     value={formData.Mobile}
                     onChange={handleChange}
                     placeholder="Enter mobile number"
-                    className="h-9 w-full rounded border border-[#d5dbe0] px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-2.5 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
                   />
                 </div>
 
                 {/* ROLE */}
 
                 <div className="mb-3">
-                  <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
+                  <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
                     ROLE{" "}
-                    <span className="text-[#a15b5b]">
+                    <span className="text-rose-600">
                       *
                     </span>
                   </label>
@@ -1536,7 +1529,7 @@ const getSelectedPassword = () => {
                     name="RoleID"
                     value={formData.RoleID}
                     onChange={handleChange}
-                    className="h-9 w-full rounded border border-[#d5dbe0] bg-white px-2.5 text-[12px] text-[#34424e] outline-none focus:border-[#52718f] focus:ring-2 focus:ring-[#52718f]/10"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-2.5 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
                   >
                     <option value="">
                       Select Role
@@ -1555,13 +1548,13 @@ const getSelectedPassword = () => {
 
                 {/* STATUS */}
 
-                <div className="flex items-center justify-between rounded border border-[#dfe4e8] bg-[#f7f8f9] p-3">
+                <div className="flex items-center justify-between rounded-xl border border-[#e3dfe8] bg-[#faf9fc] p-3">
                   <div>
-                    <div className="text-[11px] font-semibold text-[#35424e]">
+                    <div className="text-[11px] font-semibold text-slate-800">
                       Account Status
                     </div>
 
-                    <div className="mt-0.5 text-[9px] text-[#8a949d]">
+                    <div className="mt-0.5 text-[9px] text-slate-500">
                       Allow this user to login
                     </div>
                   </div>
@@ -1575,7 +1568,7 @@ const getSelectedPassword = () => {
                       className="peer sr-only"
                     />
 
-                    <div className="h-5 w-9 rounded-full bg-[#c9ced3] after:absolute after:left-[3px] after:top-[3px] after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-[#154d7f] peer-checked:after:translate-x-[18px]" />
+                    <div className="h-5 w-9 rounded-full bg-slate-300 after:absolute after:left-[3px] after:top-[3px] after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-[#483f52] peer-checked:after:translate-x-[18px]" />
                   </label>
                 </div>
 
@@ -1583,14 +1576,14 @@ const getSelectedPassword = () => {
 
               {/* PANEL FOOTER */}
 
-              <div className="flex justify-end gap-2 border-t border-[#e0e4e7] p-3">
+              <div className="flex justify-end gap-2 border-t border-[#e3dfe8] bg-[#faf9fc] p-3">
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() =>
                     setShowPanel(false)
                   }
-                  className="h-9 rounded border border-[#ccd2d7] bg-white px-4 text-[11px] font-semibold text-[#56616b] hover:bg-[#f4f5f6] disabled:opacity-50"
+                  className="h-9 rounded-lg border border-[#e3dfe8] bg-white px-4 text-[11px] font-semibold text-slate-700 hover:bg-[#f4f1f7] disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1598,7 +1591,7 @@ const getSelectedPassword = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-9 rounded bg-[#154d7f] px-4 text-[11px] font-semibold text-white hover:bg-[#154d7f] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-9 rounded-lg bg-[#483f52] px-4 text-[11px] font-semibold text-white hover:bg-[#5c5266] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
                   {saving
                     ? "Saving..."
@@ -1612,92 +1605,93 @@ const getSelectedPassword = () => {
           </div>
         </>
       )}
-   {/* CHANGE PASSWORD MODAL */}
-{showPasswordModal && (
-  <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
-    <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
 
-      <div className="flex items-center justify-between border-b border-[#e7eaed] px-5 py-4">
-        <h3 className="text-[15px] font-bold text-[#34424e]">
-          Change Password
-        </h3>
+      {/* CHANGE PASSWORD MODAL */}
+      {showPasswordModal && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-xl border border-[#e3dfe8] bg-white shadow-xl">
 
-        <button
-          type="button"
-          disabled={passwordSaving}
-          onClick={() => {
-            setShowPasswordModal(false);
-            setNewPassword("");
-            setConfirmNewPassword("");
-            setError("");
-          }}
-          className="text-[20px] text-[#8a949d] hover:text-[#34424e]"
-        >
-          ×
-        </button>
-      </div>
+            <div className="flex items-center justify-between border-b border-[#e3dfe8] bg-[#faf9fc] px-5 py-4">
+              <h3 className="text-[15px] font-bold text-slate-800">
+                Change Password
+              </h3>
 
-      <div className="space-y-4 p-5">
+              <button
+                type="button"
+                disabled={passwordSaving}
+                onClick={() => {
+                  setShowPasswordModal(false);
+                  setNewPassword("");
+                  setConfirmNewPassword("");
+                  setError("");
+                }}
+                className="text-[20px] text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
 
-        <div>
-          <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
-            NEW PASSWORD
-          </label>
+            <div className="space-y-4 p-5">
 
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Enter new password"
-            className="h-10 w-full rounded border border-[#d5dbe0] px-3 text-[12px] text-[#34424e] outline-none focus:border-[#52718f]"
-          />
+              <div>
+                <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
+                  NEW PASSWORD
+                </label>
+
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-3 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[10px] font-bold text-[#5c5266]">
+                  CONFIRM NEW PASSWORD
+                </label>
+
+                <input
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-[#faf9fc] px-3 text-[12px] text-slate-800 outline-none focus:border-[#9d859c] focus:bg-white focus:ring-2 focus:ring-[#f4f1f7]"
+                />
+              </div>
+
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-[#e3dfe8] bg-[#faf9fc] px-5 py-4">
+
+              <button
+                type="button"
+                disabled={passwordSaving}
+                onClick={() => {
+                  setShowPasswordModal(false);
+                  setNewPassword("");
+                  setConfirmNewPassword("");
+                  setError("");
+                }}
+                className="h-9 rounded-lg border border-[#e3dfe8] bg-white px-4 text-[11px] font-semibold text-slate-700 hover:bg-[#f4f1f7] cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={passwordSaving}
+                onClick={handleChangePassword}
+                className="h-9 rounded-lg bg-[#483f52] px-4 text-[11px] font-semibold text-white hover:bg-[#5c5266] disabled:opacity-50 cursor-pointer"
+              >
+                {passwordSaving ? "Updating..." : "Update Password"}
+              </button>
+
+            </div>
+          </div>
         </div>
-
-        <div>
-          <label className="mb-1 block text-[10px] font-bold text-[#68737d]">
-            CONFIRM NEW PASSWORD
-          </label>
-
-          <input
-            type="password"
-            value={confirmNewPassword}
-            onChange={(e) => setConfirmNewPassword(e.target.value)}
-            placeholder="Confirm new password"
-            className="h-10 w-full rounded border border-[#d5dbe0] px-3 text-[12px] text-[#34424e] outline-none focus:border-[#52718f]"
-          />
-        </div>
-
-      </div>
-
-      <div className="flex justify-end gap-2 border-t border-[#e7eaed] px-5 py-4">
-
-        <button
-          type="button"
-          disabled={passwordSaving}
-          onClick={() => {
-            setShowPasswordModal(false);
-            setNewPassword("");
-            setConfirmNewPassword("");
-            setError("");
-          }}
-          className="h-9 rounded border border-[#d5dbe0] px-4 text-[11px] font-semibold text-[#68737d] hover:bg-[#f5f6f7]"
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          disabled={passwordSaving}
-          onClick={handleChangePassword}
-          className="h-9 rounded bg-[#315b7d] px-4 text-[11px] font-semibold text-white hover:bg-[#264965] disabled:opacity-50"
-        >
-          {passwordSaving ? "Updating..." : "Update Password"}
-        </button>
-
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
     </div>
   );

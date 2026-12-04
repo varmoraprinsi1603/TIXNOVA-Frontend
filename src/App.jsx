@@ -189,17 +189,89 @@ function ProtectedRoute({
   }
 
   if (permissionStatus === "loading") {
-    return <div className="p-6">Checking permissions...</div>;
-  }
-
-  if (permissionStatus === "denied") {
     return (
-      <div className="p-6">
-        You do not have permission to access this module.
+      <div className="flex min-h-[calc(100vh-80px)] w-full items-center justify-center bg-[#f6f5f8] p-4">
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#e3dfe8] bg-white px-5 py-3.5 text-[12px] font-medium text-slate-600 shadow-2xs">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#ded8e6] border-t-[#483f52]" />
+          <span>Checking permissions...</span>
+        </div>
       </div>
     );
   }
 
+ if (permissionStatus === "denied") {
+    return (
+      <div className="flex min-h-[calc(100vh-80px)] w-full items-center justify-center bg-[#f6f5f8] p-4 sm:p-6">
+        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e3dfe8] bg-white shadow-[0_14px_34px_-12px_rgba(72,63,82,0.16)]">
+          {/* Top Accent Strip */}
+          <div className="h-2 w-full bg-gradient-to-r from-[#483f52] via-[#6e5f7d] to-[#9d859c]" />
+
+          <div className="px-7 pt-7 pb-7 text-center">
+            {/* Top Pill */}
+            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[#e3dfe8] bg-[#faf9fc] px-3 py-1 text-[10px] font-bold tracking-wider text-[#5c5266] uppercase">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+              Access Restricted
+            </div>
+
+            {/* Layered Lock Icon */}
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#ded8e6] bg-[#f4f1f7] shadow-inner">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#483f52] text-white shadow-sm">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Heading */}
+            <h3 className="text-[19px] font-bold tracking-tight text-slate-800">
+              You don't have access to this module
+            </h3>
+
+            {/* Subtext */}
+            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
+              You do not have permission to access this module. Please contact your
+              system administrator.
+            </p>
+
+            {/* Subtle Info Strip */}
+            <div className="mt-5 rounded-2xl border border-[#ece7f1] bg-[#faf9fc] px-4 py-3 text-left">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold text-[#5c5266]">
+                  Permission Status
+                </span>
+                <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
+                  Restricted
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => window.history.back()}
+                className="inline-flex h-9 items-center justify-center rounded-xl border border-[#e3dfe8] bg-white px-4 text-[12px] font-semibold text-slate-700 transition hover:bg-[#faf9fc] cursor-pointer"
+              >
+                Go Back
+              </button>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return children;
 }
 
