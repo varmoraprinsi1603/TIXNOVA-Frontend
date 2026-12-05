@@ -145,20 +145,20 @@ function Login() {
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#dce3ec]">
+    <div className="relative w-screen h-screen overflow-hidden bg-[#f6f5f8]">
 
 {/* =====================================================
     FULL SCREEN BACKGROUND
 ====================================================== */}
 
-<div className="absolute inset-0 bg-[#f4f1ed] overflow-hidden">
+<div className="absolute inset-0 bg-[#f6f5f8] overflow-hidden">
 
   {/* Soft background shapes */}
-  <div className="absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#dbe7f3] opacity-70 blur-[2px]" />
+  <div className="absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#e6dff0] opacity-70 blur-[2px]" />
 
-  <div className="absolute -bottom-40 -right-32 w-[500px] h-[500px] rounded-full bg-[#e7dff0] opacity-60" />
+  <div className="absolute -bottom-40 -right-32 w-[500px] h-[500px] rounded-full bg-[#dfd6ea] opacity-65" />
 
-  <div className="absolute top-[35%] left-[42%] w-[180px] h-[180px] rounded-full bg-[#f1d8c9] opacity-35 blur-[25px]" />
+  <div className="absolute top-[35%] left-[42%] w-[180px] h-[180px] rounded-full bg-[#eee7f5] opacity-55 blur-[25px]" />
 
 
   {/* =================================================
@@ -176,28 +176,30 @@ function Login() {
       rotate-[-7deg]
       rounded-[24px]
       bg-white
-      shadow-[0_20px_45px_rgba(60,70,90,0.12)]
+      border
+      border-[#e3dfe8]
+      shadow-[0_20px_45px_rgba(72,63,82,0.10)]
       p-5
     "
   >
-    <div className="h-full rounded-[18px] bg-[#edf3f8] relative overflow-hidden">
+    <div className="h-full rounded-[18px] bg-[#f4f1f7] relative overflow-hidden">
 
-      <div className="absolute top-7 left-6 w-16 h-16 rounded-full bg-[#315b82]" />
+      <div className="absolute top-7 left-6 w-16 h-16 rounded-full bg-[#483f52]" />
 
-      <div className="absolute top-[72px] left-12 w-[100px] h-[7px] rounded-full bg-[#8299ae]" />
-      <div className="absolute top-[90px] left-12 w-[70px] h-[6px] rounded-full bg-[#b8c5d1]" />
+      <div className="absolute top-[72px] left-12 w-[100px] h-[7px] rounded-full bg-[#9d859c]" />
+      <div className="absolute top-[90px] left-12 w-[70px] h-[6px] rounded-full bg-[#cfc5da]" />
 
       <div className="absolute bottom-8 left-6 right-6">
-        <div className="text-[11px] uppercase tracking-[3px] text-[#315b82]">
+        <div className="text-[11px] uppercase tracking-[3px] text-[#483f52]">
           Workflow
         </div>
 
-        <div className="mt-2 h-[2px] bg-[#315b82] w-full" />
+        <div className="mt-2 h-[2px] bg-[#483f52] w-full" />
 
         <div className="mt-3 flex gap-2">
-          <span className="w-7 h-2 rounded-full bg-[#315b82]" />
-          <span className="w-10 h-2 rounded-full bg-[#b7c4d0]" />
-          <span className="w-5 h-2 rounded-full bg-[#d1dbe4]" />
+          <span className="w-7 h-2 rounded-full bg-[#483f52]" />
+          <span className="w-10 h-2 rounded-full bg-[#9d859c]" />
+          <span className="w-5 h-2 rounded-full bg-[#d8d0e2]" />
         </div>
       </div>
 
@@ -215,19 +217,19 @@ function Login() {
       h-[330px]
       rotate-[6deg]
       rounded-[28px]
-      bg-[#253c53]
-      shadow-[0_25px_55px_rgba(40,55,75,0.18)]
+      bg-[#162a45]
+      shadow-[0_25px_55px_rgba(22,42,69,0.18)]
       overflow-hidden
     "
   >
 
-    <div className="absolute top-7 left-7 text-[10px] uppercase tracking-[4px] text-[#b8c9d8]">
+    <div className="absolute top-7 left-7 text-[10px] uppercase tracking-[4px] text-[#c8bfd4]">
       Support
     </div>
 
     <div className="absolute top-[75px] left-7">
-      <div className="w-[105px] h-[105px] rounded-full border border-[#7891a8] flex items-center justify-center">
-        <div className="w-[65px] h-[65px] rounded-full border-[8px] border-[#dce7ef]" />
+      <div className="w-[105px] h-[105px] rounded-full border border-[#9d859c]/60 flex items-center justify-center">
+        <div className="w-[65px] h-[65px] rounded-full border-[8px] border-[#e6dff0]" />
       </div>
     </div>
 
@@ -240,7 +242,7 @@ function Login() {
         Close.
       </div>
 
-      <div className="mt-4 h-[1px] bg-[#6f879d]" />
+      <div className="mt-4 h-[1px] bg-[#9d859c]/50" />
     </div>
 
   </div>
@@ -256,36 +258,38 @@ function Login() {
       h-[170px]
       rotate-[8deg]
       rounded-[20px]
-      bg-[#fffaf4]
-      shadow-[0_18px_35px_rgba(70,70,70,0.12)]
+      bg-white
+      border
+      border-[#e3dfe8]
+      shadow-[0_18px_35px_rgba(72,63,82,0.10)]
       p-5
     "
   >
 
-    <div className="text-[9px] uppercase tracking-[3px] text-[#8b8178]">
+    <div className="text-[9px] uppercase tracking-[3px] text-[#7c7288]">
       Service
     </div>
 
     <div className="mt-5 space-y-3">
 
       <div className="flex items-center gap-2">
-        <span className="w-3 h-3 rounded-full border-2 border-[#315b82]" />
-        <span className="h-2 w-16 rounded-full bg-[#d8d1ca]" />
+        <span className="w-3 h-3 rounded-full border-2 border-[#483f52]" />
+        <span className="h-2 w-16 rounded-full bg-[#e3dfe8]" />
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="w-3 h-3 rounded-full bg-[#315b82]" />
-        <span className="h-2 w-20 rounded-full bg-[#d8d1ca]" />
+        <span className="w-3 h-3 rounded-full bg-[#483f52]" />
+        <span className="h-2 w-20 rounded-full bg-[#e3dfe8]" />
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="w-3 h-3 rounded-full border-2 border-[#315b82]" />
-        <span className="h-2 w-12 rounded-full bg-[#d8d1ca]" />
+        <span className="w-3 h-3 rounded-full border-2 border-[#483f52]" />
+        <span className="h-2 w-12 rounded-full bg-[#e3dfe8]" />
       </div>
 
     </div>
 
-    <div className="absolute bottom-5 left-5 right-5 h-[3px] bg-[#315b82]" />
+    <div className="absolute bottom-5 left-5 right-5 h-[3px] bg-[#483f52]" />
 
   </div>
 
@@ -300,24 +304,26 @@ function Login() {
       h-[130px]
       rotate-[-4deg]
       rounded-[25px]
-      bg-[#d9e5ef]
-      shadow-[0_18px_40px_rgba(50,70,90,0.12)]
+      bg-[#ebe5f2]
+      border
+      border-[#dcd4e6]
+      shadow-[0_18px_40px_rgba(72,63,82,0.10)]
       overflow-hidden
     "
   >
 
-    <div className="absolute -right-8 -top-8 w-[120px] h-[120px] rounded-full border-[18px] border-[#6e8aa3]" />
+    <div className="absolute -right-8 -top-8 w-[120px] h-[120px] rounded-full border-[18px] border-[#9d859c]/50" />
 
     <div className="absolute bottom-6 left-6">
-      <div className="text-[10px] uppercase tracking-[3px] text-[#315b82]">
+      <div className="text-[10px] uppercase tracking-[3px] text-[#483f52]">
         Performance
       </div>
 
       <div className="mt-2 flex items-end gap-2">
-        <div className="w-3 h-8 rounded-t bg-[#315b82]" />
-        <div className="w-3 h-12 rounded-t bg-[#7895ae]" />
-        <div className="w-3 h-16 rounded-t bg-[#a9bdce]" />
-        <div className="w-3 h-10 rounded-t bg-[#c4d2dd]" />
+        <div className="w-3 h-8 rounded-t bg-[#483f52]" />
+        <div className="w-3 h-12 rounded-t bg-[#5c5266]" />
+        <div className="w-3 h-16 rounded-t bg-[#9d859c]" />
+        <div className="w-3 h-10 rounded-t bg-[#cbbdd9]" />
       </div>
     </div>
 
@@ -335,32 +341,34 @@ function Login() {
       rotate-[5deg]
       rounded-[25px]
       bg-white
-      shadow-[0_18px_40px_rgba(60,70,90,0.12)]
+      border
+      border-[#e3dfe8]
+      shadow-[0_18px_40px_rgba(72,63,82,0.10)]
       p-5
     "
   >
 
-    <div className="text-[9px] uppercase tracking-[3px] text-[#8996a3]">
+    <div className="text-[9px] uppercase tracking-[3px] text-[#7c7288]">
       Management
     </div>
 
     <div className="mt-5 flex items-center gap-3">
 
-      <div className="w-10 h-10 rounded-full bg-[#dce7f0] flex items-center justify-center">
-        <div className="w-4 h-4 rounded-full bg-[#315b82]" />
+      <div className="w-10 h-10 rounded-full bg-[#f4f1f7] flex items-center justify-center">
+        <div className="w-4 h-4 rounded-full bg-[#483f52]" />
       </div>
 
       <div>
-        <div className="h-2 w-20 rounded-full bg-[#9eabb7]" />
-        <div className="mt-2 h-2 w-12 rounded-full bg-[#d5dce2]" />
+        <div className="h-2 w-20 rounded-full bg-[#b9acc7]" />
+        <div className="mt-2 h-2 w-12 rounded-full bg-[#e3dfe8]" />
       </div>
 
     </div>
 
     <div className="mt-5 flex gap-1">
-      <span className="w-8 h-1.5 rounded-full bg-[#315b82]" />
-      <span className="w-5 h-1.5 rounded-full bg-[#b8c6d1]" />
-      <span className="w-10 h-1.5 rounded-full bg-[#dce3e8]" />
+      <span className="w-8 h-1.5 rounded-full bg-[#483f52]" />
+      <span className="w-5 h-1.5 rounded-full bg-[#9d859c]" />
+      <span className="w-10 h-1.5 rounded-full bg-[#e3dfe8]" />
     </div>
 
   </div>
@@ -368,13 +376,13 @@ function Login() {
 
   {/* Tiny floating design elements */}
 
-  <div className="absolute top-[30%] left-[27%] w-3 h-3 rounded-full bg-[#315b82]" />
+  <div className="absolute top-[30%] left-[27%] w-3 h-3 rounded-full bg-[#483f52]" />
 
-  <div className="absolute top-[20%] left-[48%] w-2 h-2 rounded-full bg-[#d39b82]" />
+  <div className="absolute top-[20%] left-[48%] w-2 h-2 rounded-full bg-[#9d859c]" />
 
-  <div className="absolute bottom-[25%] right-[31%] w-4 h-4 rounded-full border-2 border-[#7895ae]" />
+  <div className="absolute bottom-[25%] right-[31%] w-4 h-4 rounded-full border-2 border-[#9d859c]" />
 
-  <div className="absolute top-[65%] right-[28%] w-10 h-[2px] rotate-[-25deg] bg-[#9db0c1]" />
+  <div className="absolute top-[65%] right-[28%] w-10 h-[2px] rotate-[-25deg] bg-[#b9acc7]" />
 
 </div>
 
@@ -391,37 +399,37 @@ function Login() {
           w-[360px]
           sm:w-[390px]
           rounded-[28px]
-          bg-white/92
+          bg-white/95
           backdrop-blur-xl
           border
-          border-white
-          shadow-[0_25px_70px_rgba(50,70,95,0.22)]
+          border-[#e3dfe8]
+          shadow-[0_25px_70px_rgba(72,63,82,0.18)]
           px-9
           py-9
         "
       >
+        {/* Heading + Logo on Right Side */}
+        <div className="flex items-center justify-between gap-3">
+          <h1
+            className="
+              text-[30px]
+              font-bold
+              tracking-[-1px]
+              text-[#111827]
+            "
+          >
+            Login
+          </h1>
 
-
-  {/* TIXNOVA LOGO
-<div className="absolute left-1/2 -top-[30px] -translate-x-1/2 z-10">
+          {/* LOGO */}
+<div className="h-11 flex items-center justify-center shrink-0">
   <img
-    src="/logo.png"
+    src="/tixnova-icon.svg"
     alt="TIXNOVA"
-    className="w-[62px] h-[62px] object-contain"
+    className="h-9 w-auto max-w-[110px] object-contain"
   />
-</div> */}
-
-        {/* Heading */}
-        <h1
-          className="
-            text-[30px]
-            font-bold
-            tracking-[-1px]
-            text-[#111827]
-          "
-        >
-          Login
-        </h1>
+</div>
+        </div>
 
         <form
           onSubmit={handleLogin}
@@ -461,7 +469,7 @@ function Login() {
                 text-[#1f2937]
                 px-1
                 transition
-                focus:border-[#3974df]
+                focus:border-[#483f52]
               "
             />
 
@@ -507,7 +515,7 @@ function Login() {
                   px-1
                   pr-8
                   transition
-                  focus:border-[#3974df]
+                  focus:border-[#483f52]
                 "
               />
 
@@ -523,7 +531,8 @@ function Login() {
                   right-1
                   bottom-2
                   text-[#7b8796]
-                  hover:text-[#3974df]
+                  hover:text-[#483f52]
+                  cursor-pointer
                 "
               >
                 {showPassword ? (
@@ -559,7 +568,7 @@ function Login() {
               className="
                 w-3.5
                 h-3.5
-                accent-[#3974df]
+                accent-[#483f52]
               "
             />
 
@@ -601,17 +610,18 @@ function Login() {
               w-full
               h-11
               rounded-full
-              bg-[#0d3559]
+              bg-[#483f52]
               text-white
               text-[13px]
               font-medium
-              shadow-[0_7px_18px_rgba(55,110,220,0.32)]
-              hover:bg-[#0d3559]
+              shadow-[0_7px_18px_rgba(72,63,82,0.28)]
+              hover:bg-[#5c5266]
               hover:-translate-y-[1px]
               active:translate-y-0
               transition-all
               disabled:opacity-60
               disabled:cursor-not-allowed
+              cursor-pointer
             "
           >
             {loading

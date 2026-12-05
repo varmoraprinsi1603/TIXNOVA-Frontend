@@ -342,7 +342,7 @@ useEffect(() => {
     className="w-full h-full flex items-center justify-center cursor-pointer"
   >
     <img
-  src="/TIX.svg"
+  src="/tixnova-logo.svg"
   alt="Company Logo"
   className={`${
     collapsed
@@ -377,8 +377,7 @@ useEffect(() => {
             <div className="px-2 mb-3 text-[10px] uppercase tracking-[1.4px] text-[#b4abc0]">
               Operations
             </div>
-          )}
-         
+          )}        
 {/* Ticket Master Menu */}
 
 <div>
@@ -457,11 +456,7 @@ useEffect(() => {
     )}
   </NavLink>
 )}
-
-        </div>
-
-
-        
+</div>
 {/* Role & Permission - All Users */}
 
 <NavLink
@@ -477,7 +472,7 @@ useEffect(() => {
   )}
 </NavLink>
 
-        {/* Reports */}
+{/* Reports */}
 
 <div className="mt-2">
 
