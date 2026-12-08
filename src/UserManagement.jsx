@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 function UserManagement() {
   const API_BASE = "https://localhost:44319/api/UserMaster";
@@ -23,6 +23,16 @@ function UserManagement() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+
+
+const [pageNumber, setPageNumber] = useState(1);
+const [pageSize] = useState(10);
+const [totalFiltered, setTotalFiltered] = useState(0);
+const [totalPages, setTotalPages] = useState(0);
+const [activeUsers, setActiveUsers] = useState(0);
+const [inactiveUsers, setInactiveUsers] = useState(0);
+const [totalUsers, setTotalUsers] = useState(0);
+
 
   const [showPanel, setShowPanel] = useState(false);
   const [editingUser, setEditingUser] = useState(false);
@@ -111,6 +121,7 @@ function UserManagement() {
     );
   };
 
+
   // =========================================================
   // GET USER LIST
   // =========================================================
@@ -120,10 +131,29 @@ function UserManagement() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_BASE}/GetUserList`, {
-        method: "GET",
-        headers: getHeaders(),
+      const params = new URLSearchParams({
+        SearchText: search.trim(),
+        PageNumber: String(pageNumber),
+        PageSize: String(pageSize),
       });
+
+      if (roleFilter) {
+        params.append("RoleID", roleFilter);
+      }
+
+      if (statusFilter === "Active") {
+        params.append("IsActive", "true");
+      } else if (statusFilter === "Inactive") {
+        params.append("IsActive", "false");
+      }
+
+      const response = await fetch(
+        `${API_BASE}/GetUserList?${params.toString()}`,
+        {
+          method: "GET",
+          headers: getHeaders(),
+        }
+      );
 
       const result = await response.json();
 
@@ -137,15 +167,43 @@ function UserManagement() {
         );
       }
 
-      const responseData = getResponseData(result);
+      const responseData = getResponseData(result) || {};
 
-      const data = Array.isArray(responseData)
-        ? responseData
-        : [];
+      const data =
+        responseData.Users ??
+        responseData.users ??
+        [];
 
       console.log("Users from API:", data);
 
       setUsers(data);
+
+      const filteredCount =
+        responseData.TotalFiltered ??
+        responseData.totalFiltered ??
+        0;
+
+      setTotalFiltered(filteredCount);
+
+      setTotalUsers(
+        responseData.TotalUsers ??
+        responseData.totalUsers ??
+        0
+      );
+
+      setActiveUsers(
+        responseData.ActiveUsers ??
+        responseData.activeUsers ??
+        0
+      );
+
+      setInactiveUsers(
+        responseData.InactiveUsers ??
+        responseData.inactiveUsers ??
+        0
+      );
+
+      setTotalPages(Math.ceil(filteredCount / pageSize));
 
       if (data.length > 0) {
         setSelectedUser((previous) => {
@@ -217,6 +275,7 @@ function UserManagement() {
     }
   };
 
+ 
   // =========================================================
   // LOAD MY PERMISSIONS
   // =========================================================
@@ -235,7 +294,6 @@ function UserManagement() {
         setCanDeactivateUser(true);
         setCanManageUserPermissions(true);
 
-        await getUserList();
         await getRoles();
 
         setPermissionLoading(false);
@@ -286,13 +344,6 @@ function UserManagement() {
         setCanDeactivateUser(deactivate);
         setCanManageUserPermissions(managePermissions);
 
-        // User list requires View permission
-        if (view) {
-          await getUserList();
-        }
-
-        // Role dropdown is needed for Create,
-        // or for Edit when View is also allowed.
         if (create || (view && edit)) {
           await getRoles();
         }
@@ -308,67 +359,23 @@ function UserManagement() {
   }, []);
 
   // =========================================================
-  // FILTERED USERS
+  // SERVER SIDE USER LIST FETCH
   // =========================================================
 
-  const filteredUsers = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
+  useEffect(() => {
+    if (!permissionLoading && canViewUsers) {
+      getUserList();
+    }
+  }, [
+    permissionLoading,
+    canViewUsers,
+    search,
+    roleFilter,
+    statusFilter,
+    pageNumber,
+  ]);
 
-    return users.filter((user) => {
-      const loginName =
-        user.UserName ?? user.userName ?? "";
-
-      const email =
-        user.EmailID ?? user.emailID ?? "";
-
-      const mobile =
-        user.Mobile ?? user.mobile ?? "";
-
-      const userRoleID =
-        user.RoleID ?? user.roleID;
-
-      const isActive =
-        user.IsActive ?? user.isActive;
-
-      const matchesSearch =
-        !searchValue ||
-        String(loginName).toLowerCase().includes(searchValue) ||
-        String(email).toLowerCase().includes(searchValue) ||
-        String(mobile).toLowerCase().includes(searchValue);
-
-      const matchesRole =
-        !roleFilter ||
-        String(userRoleID) === String(roleFilter);
-
-      const matchesStatus =
-        !statusFilter ||
-        (statusFilter === "Active" && isActive === true) ||
-        (statusFilter === "Inactive" && isActive === false);
-
-      return (
-        matchesSearch &&
-        matchesRole &&
-        matchesStatus
-      );
-    });
-  }, [users, search, roleFilter, statusFilter]);
-
-  // =========================================================
-  // COUNTS
-  // =========================================================
-
-  const totalUsers = users.length;
-
-  const activeUsers = users.filter(
-    (user) =>
-      (user.IsActive ?? user.isActive) === true
-  ).length;
-
-  const inactiveUsers = users.filter(
-    (user) =>
-      (user.IsActive ?? user.isActive) === false
-  ).length;
-
+ 
   // =========================================================
   // INITIALS
   // =========================================================
@@ -782,14 +789,15 @@ function UserManagement() {
   };
 
   // =========================================================
-  // CLEAR FILTERS
-  // =========================================================
+// CLEAR FILTERS
+// =========================================================
 
-  const clearFilters = () => {
-    setSearch("");
-    setRoleFilter("");
-    setStatusFilter("");
-  };
+const clearFilters = () => {
+  setSearch("");
+  setRoleFilter("");
+  setStatusFilter("");
+  setPageNumber(1);
+};
 
   // =========================================================
   // UI
@@ -926,9 +934,10 @@ function UserManagement() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) =>
-                  setSearch(e.target.value)
-                }
+                onChange={(e) => {
+  setSearch(e.target.value);
+  setPageNumber(1);
+}}
                 placeholder="Search user, username, email or mobile..."
                 className="w-full border-0 bg-transparent text-[12px] text-slate-700 outline-none placeholder:text-slate-400"
               />
@@ -936,9 +945,10 @@ function UserManagement() {
 
             <select
               value={roleFilter}
-              onChange={(e) =>
-                setRoleFilter(e.target.value)
-              }
+              onChange={(e) => {
+  setRoleFilter(e.target.value);
+  setPageNumber(1);
+}}
               className="h-7 min-w-[150px] rounded-lg border border-slate-200 bg-[#faf9fc] px-2 text-[12px] text-slate-700 outline-none focus:border-[#9d859c] focus:bg-white"
             >
               <option value="">
@@ -957,9 +967,10 @@ function UserManagement() {
 
             <select
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value)
-              }
+              onChange={(e) => {
+  setStatusFilter(e.target.value);
+  setPageNumber(1);
+}}
               className="h-7 min-w-[145px] rounded-lg border border-slate-200 bg-[#faf9fc] px-2 text-[12px] text-slate-700 outline-none focus:border-[#9d859c] focus:bg-white"
             >
               <option value="">
@@ -1005,7 +1016,7 @@ function UserManagement() {
                 </span>
 
                 <span className="rounded-full bg-[#483f52] px-2 py-0.5 text-[10px] font-semibold text-white">
-                  {filteredUsers.length}
+                  {totalFiltered}
                 </span>
               </div>
 
@@ -1015,12 +1026,12 @@ function UserManagement() {
                   <div className="py-10 text-center text-[12px] text-slate-400">
                     Loading users...
                   </div>
-                ) : filteredUsers.length === 0 ? (
+                ) : users.length === 0 ? (
                   <div className="py-10 text-center text-[12px] text-slate-400">
                     No users found.
                   </div>
                 ) : (
-                  filteredUsers.map((user) => {
+                  users.map((user) => {
                     const userID =
                       user.UserID ?? user.userID;
 
@@ -1095,6 +1106,57 @@ function UserManagement() {
                   })
                 )}
 
+              </div>
+                            {/* PAGINATION */}
+
+              <div className="flex items-center justify-between border-t border-[#e3dfe8] bg-white px-3 py-3">
+
+                <span className="text-[10px] text-slate-500">
+                  {totalFiltered === 0
+                    ? "0 users"
+                    : `${(pageNumber - 1) * pageSize + 1}-${Math.min(
+                        pageNumber * pageSize,
+                        totalFiltered
+                      )} of ${totalFiltered}`}
+                </span>
+
+                <div className="flex items-center gap-2">
+
+                  <button
+                    type="button"
+                    disabled={pageNumber <= 1 || loading}
+                    onClick={() =>
+                      setPageNumber((previous) =>
+                        Math.max(1, previous - 1)
+                      )
+                    }
+                    className="h-7 rounded-md border border-[#e3dfe8] bg-white px-2.5 text-[10px] font-semibold text-slate-700 hover:bg-[#faf9fc] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+
+                  <span className="text-[10px] font-semibold text-slate-600">
+                    {pageNumber} / {Math.max(totalPages, 1)}
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={
+                      pageNumber >= totalPages ||
+                      totalPages === 0 ||
+                      loading
+                    }
+                    onClick={() =>
+                      setPageNumber((previous) =>
+                        Math.min(totalPages, previous + 1)
+                      )
+                    }
+                    className="h-7 rounded-md border border-[#e3dfe8] bg-white px-2.5 text-[10px] font-semibold text-slate-700 hover:bg-[#faf9fc] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+
+                </div>
               </div>
             </div>
 

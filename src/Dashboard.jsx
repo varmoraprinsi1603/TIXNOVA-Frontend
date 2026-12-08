@@ -21,6 +21,8 @@ import {
   BadgeCheck,
   FolderCheck,
   Siren,
+  X,
+  Bell,
 } from "lucide-react";
 
 import {
@@ -30,6 +32,9 @@ import {
   useLocation,
 } from "react-router-dom";
 
+import TicketStatusChart from "./components/TicketStatusChart";
+import SLAChart from "./components/SLAChart";
+
 function Dashboard() {
 
   // =====================================================
@@ -38,6 +43,7 @@ function Dashboard() {
 
   const [collapsed, setCollapsed] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(true);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -81,13 +87,26 @@ function Dashboard() {
     resolvedTickets: 0,
     closedTickets: 0,
     highCriticalTickets: 0,
+    slaComplianceTickets: 0,
+    slaBreachedTickets: 0,
   });
 
   const [loading, setLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
+  const [notificationLoading, setNotificationLoading] = useState(false);
 
   useEffect(() => {
-    loadDashboard();
-  }, []);
+  loadDashboard();
+  loadUnreadCount();
+
+  const interval = setInterval(() => {
+    loadUnreadCount();
+  }, 30000);
+
+  return () => clearInterval(interval);
+}, []);
 
   const loadDashboard = async () => {
     try {
@@ -119,6 +138,8 @@ function Dashboard() {
           resolvedTickets: result.data.resolvedTickets ?? 0,
           closedTickets: result.data.closedTickets ?? 0,
           highCriticalTickets: result.data.highCriticalTickets ?? 0,
+          slaComplianceTickets: result.data.slaComplianceTickets ?? 0,
+          slaBreachedTickets: result.data.slaBreachedTickets ?? 0,
         });
       }
     } catch (error) {
@@ -202,6 +223,95 @@ useEffect(() => {
   loadMyPermissions();
 }, [normalizedRole]);
 
+
+const loadUnreadCount = async () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+      "https://localhost:44319/api/Notification/GetUnreadCount",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) return;
+
+    const result = await response.json();
+
+    setUnreadCount(result.unreadCount ?? result.UnreadCount ?? 0);
+  } catch (error) {
+    console.error("Notification Count Error:", error);
+  }
+};
+
+
+const loadNotifications = async () => {
+  try {
+    setNotificationLoading(true);
+
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+      "https://localhost:44319/api/Notification/GetNotifications",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Notifications API failed");
+    }
+
+    const result = await response.json();
+
+    setNotifications(Array.isArray(result) ? result : []);
+  } catch (error) {
+    console.error("Notifications Loading Error:", error);
+  } finally {
+    setNotificationLoading(false);
+  }
+};
+
+
+const markAllNotificationsAsRead = async () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+      "https://localhost:44319/api/Notification/MarkAllAsRead",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to mark notifications as read");
+    }
+
+    setNotifications((previous) =>
+      previous.map((item) => ({
+        ...item,
+        isRead: true,
+        IsRead: true,
+      }))
+    );
+
+    setUnreadCount(0);
+
+  } catch (error) {
+    console.error("Mark All Read Error:", error);
+  }
+};
   // =====================================================
   // WORK MONITORING THEME CARDS
   // =====================================================
@@ -297,26 +407,23 @@ useEffect(() => {
   // =====================================================
 
   const handleLogout = () => {
+    setLogoutModalOpen(true);
+  };
 
-  const confirmLogout = window.confirm(
-    "Are you sure you want to logout?"
-  );
+  const confirmLogoutAction = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("RoleID");
+    localStorage.removeItem("RoleName");
+    localStorage.removeItem("username");
+    localStorage.removeItem("UserName");
+    localStorage.removeItem("UserID");
 
-  if (!confirmLogout) {
-    return;
-  }
+    setLogoutModalOpen(false);
 
-  localStorage.removeItem("token");
-  localStorage.removeItem("RoleID");
-  localStorage.removeItem("RoleName");
-  localStorage.removeItem("username");
-  localStorage.removeItem("UserName");
-  localStorage.removeItem("UserID");
-
-  navigate("/login", {
-    replace: true,
-  });
-};
+    navigate("/login", {
+      replace: true,
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#f6f5f8] text-[#3b4252]">
@@ -572,7 +679,7 @@ useEffect(() => {
                 type="button"
                 onClick={handleLogout}
                 title="Logout"
-                className="ml-auto w-8 h-8 rounded-lg flex items-center justify-center text-[#b8b0c2] hover:bg-[#5c5266] hover:text-white transition"
+                className="ml-auto w-8 h-8 rounded-lg flex items-center justify-center text-[#b8b0c2] hover:bg-[#5c5266] hover:text-white transition cursor-pointer"
               >
 
                 <LogOut size={15} />
@@ -621,16 +728,430 @@ useEffect(() => {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => navigate("/Dashboard/tickets")}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-[#dcd7e4] text-[12.5px] font-semibold text-[#483f52] hover:bg-[#9d859c] hover:text-white hover:border-[#9d859c] transition cursor-pointer self-start sm:self-auto shadow-2xs"
+                  <div className="relative self-start sm:self-auto">
+
+  {/* Existing Bell Button */}
+  <button
+    type="button"
+    title="Notifications"
+    onClick={() => {
+      const nextState = !notificationPanelOpen;
+      setNotificationPanelOpen(nextState);
+
+      if (nextState) {
+        loadNotifications();
+      }
+    }}
+    className="relative w-10 h-10 flex items-center justify-center rounded-lg bg-white border border-[#dcd7e4] text-[#483f52] hover:bg-[#f4f1f7] transition cursor-pointer shadow-2xs"
+  >
+    <Bell size={19} />
+
+    {unreadCount > 0 && (
+      <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
+        {unreadCount > 99 ? "99+" : unreadCount}
+      </span>
+    )}
+  </button>
+
+  {/* Notification Panel 
+  {notificationPanelOpen && (
+    <div className="absolute right-0 top-12 z-50 w-[350px] max-w-[90vw] bg-white rounded-xl border border-[#e3dfe8] shadow-[0_12px_35px_rgba(22,42,69,0.16)] overflow-hidden">
+
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[#eeeaf1]">
+        <div>
+          <h3 className="text-[13px] font-bold text-[#483f52]">
+            Notifications
+          </h3>
+          <p className="text-[10px] text-[#8a8896] mt-0.5">
+            Your ticket alerts
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setNotificationPanelOpen(false)}
+          className="w-7 h-7 flex items-center justify-center rounded-md text-[#8a8896] hover:bg-[#f4f1f7]"
+        >
+          <X size={15} />
+        </button>
+      </div>
+
+      <div className="max-h-[380px] overflow-y-auto">
+
+        {notificationLoading ? (
+          <div className="py-8 text-center text-[12px] text-[#8a8896]">
+            Loading notifications...
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="py-10 text-center">
+            <Bell size={24} className="mx-auto text-[#b8b0c2] mb-2" />
+            <p className="text-[12px] font-semibold text-[#6e6a7c]">
+              No notifications yet
+            </p>
+            <p className="text-[10px] text-[#9a96a5] mt-1">
+              New ticket alerts will appear here
+            </p>
+          </div>
+        ) : (
+          notifications.map((item) => {
+            const type = item.notificationType ?? item.NotificationType;
+            const ticketNo = item.ticketNo ?? item.TicketNo;
+            const priority = item.priority ?? item.Priority;
+            const dueDate = item.slaDueDate ?? item.SLADueDate;
+            const isRead = item.isRead ?? item.IsRead;
+
+            return (
+              <div
+                key={item.notificationID ?? item.NotificationID}
+                className={`px-4 py-3 border-b border-[#f0edf3] ${
+                  !isRead ? "bg-[#faf8fc]" : "bg-white"
+                }`}
               >
-                <span>View Tickets</span>
-                <ArrowUpRight size={15} />
-              </button>
+                <div className="flex items-start gap-3">
+
+                  <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${
+                    type === "Critical"
+                      ? "bg-red-50 text-red-600"
+                      : "bg-[#f1eef5] text-[#806b85]"
+                  }`}>
+                    {type === "Critical"
+                      ? <AlertTriangle size={16} />
+                      : <Ticket size={16} />
+                    }
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-bold text-[#483f52]">
+                        {type === "Critical"
+                          ? "Critical Ticket Alert"
+                          : type === "SLA Warning"
+                          ? "SLA Deadline Approaching"
+                          : "Ticket Assigned"}
+                      </span>
+
+                      {!isRead && (
+                        <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                      )}
+                    </div>
+
+                    <p className="text-[11px] text-[#6e6a7c] mt-1">
+                      Ticket: <strong>{ticketNo || "N/A"}</strong>
+                    </p>
+
+                    <p className="text-[11px] text-[#6e6a7c] mt-1">
+                      Priority: <strong>{priority || "N/A"}</strong>
+                    </p>
+
+                    <p className="text-[10px] text-[#8a8896] mt-1">
+                      SLA Due: {dueDate
+                        ? new Date(dueDate).toLocaleString()
+                        : "Not available"}
+                    </p>
+
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+
+      </div>
+    </div>
+  )}
+*/}
+
+
+{/* Notification Panel */}
+{notificationPanelOpen && (
+  <div className="absolute right-0 top-12 z-50 w-[370px] max-w-[90vw] bg-white rounded-2xl border border-[#e3dfe8] shadow-[0_18px_45px_rgba(22,42,69,0.20)] overflow-hidden">
+
+    {/* Panel Header */}
+    <div className="bg-[#162a45] px-4 py-4">
+
+      <div className="flex items-center justify-between">
+
+        <div className="flex items-center gap-3">
+
+          <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-white">
+            <Bell size={18} />
+          </div>
+
+          <div>
+            <h3 className="text-[14px] font-bold text-white">
+              Notifications
+            </h3>
+
+            <p className="text-[10px] text-[#d5ced9] mt-0.5">
+              Your ticket alerts
+            </p>
+          </div>
+
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setNotificationPanelOpen(false)}
+          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#d5ced9] hover:bg-white/10 hover:text-white transition cursor-pointer"
+        >
+          <X size={16} />
+        </button>
+
+      </div>
+
+      <div className="flex items-center justify-between mt-4">
+
+        <span className="text-[11px] text-[#d5ced9]">
+          {unreadCount} unread notifications
+        </span>
+
+        <span className="px-2.5 py-1 rounded-md bg-[#9d859c]/25 text-[#f0e7f0] text-[10px] font-semibold">
+          TIXNOVA ALERTS
+        </span>
+
+      </div>
+
+    </div>
+
+    {/* Notification List */}
+    <div className="max-h-[380px] overflow-y-auto bg-[#f6f5f8]">
+
+      {notificationLoading ? (
+
+        <div className="py-10 text-center">
+          <LoaderCircle
+            size={22}
+            className="mx-auto text-[#9d859c] animate-spin"
+          />
+
+          <p className="text-[12px] text-[#7c788a] mt-2">
+            Loading notifications...
+          </p>
+        </div>
+
+      ) : notifications.length === 0 ? (
+
+        <div className="py-10 text-center">
+
+          <div className="w-12 h-12 rounded-2xl bg-[#eeeaf1] flex items-center justify-center mx-auto mb-3">
+            <Bell size={22} className="text-[#9d859c]" />
+          </div>
+
+          <p className="text-[12px] font-bold text-[#483f52]">
+            No notifications yet
+          </p>
+
+          <p className="text-[10px] text-[#8a8896] mt-1">
+            New ticket alerts will appear here
+          </p>
+
+        </div>
+
+      ) : (
+
+        notifications.map((item) => {
+
+          const type =
+            item.notificationType ?? item.NotificationType;
+
+          const ticketNo =
+            item.ticketNo ?? item.TicketNo;
+
+          const priority =
+            item.priority ?? item.Priority;
+
+          const dueDate =
+            item.slaDueDate ?? item.SLADueDate;
+
+          const isRead =
+            item.isRead ?? item.IsRead;
+
+          const isCritical = type === "Critical";
+          const isSLAWarning = type === "SLA Warning";
+
+          const remainingTime = dueDate
+            ? (() => {
+                const difference =
+                  new Date(dueDate).getTime() - Date.now();
+
+                if (difference <= 0) {
+                  return "SLA Deadline Passed";
+                }
+
+                const hours = Math.floor(
+                  difference / (1000 * 60 * 60)
+                );
+
+                const minutes = Math.floor(
+                  (difference % (1000 * 60 * 60)) /
+                  (1000 * 60)
+                );
+
+                const days = Math.floor(hours / 24);
+                const remainingHours = hours % 24;
+
+                if (days > 0) {
+                  return `${days}d ${remainingHours}h remaining`;
+                }
+
+                return `${hours}h ${minutes}m remaining`;
+              })()
+            : "Not available";
+
+          return (
+
+            <div
+              key={item.notificationID ?? item.NotificationID}
+              className={`mx-3 my-2 rounded-xl border overflow-hidden transition ${
+                !isRead
+                  ? "bg-white border-[#d8cbdc] shadow-[0_3px_10px_rgba(72,63,82,0.06)]"
+                  : "bg-white border-[#e9e5ed]"
+              }`}
+            >
+
+              {/* Alert Accent */}
+              <div className={`h-[3px] ${
+                isCritical
+                  ? "bg-red-600"
+                  : isSLAWarning
+                  ? "bg-[#c99624]"
+                  : "bg-[#9d859c]"
+              }`} />
+
+              <div className="p-3">
+
+                <div className="flex items-start gap-3">
+
+                  {/* Alert Icon */}
+                  <div className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center ${
+                    isCritical
+                      ? "bg-red-50 text-red-600"
+                      : isSLAWarning
+                      ? "bg-[#fbf4e5] text-[#b1811d]"
+                      : "bg-[#f1eef5] text-[#806b85]"
+                  }`}>
+
+                    {isCritical ? (
+                      <AlertTriangle size={17} />
+                    ) : isSLAWarning ? (
+                      <Clock3 size={17} />
+                    ) : (
+                      <Ticket size={17} />
+                    )}
+
+                  </div>
+
+                  {/* Alert Information */}
+                  <div className="min-w-0 flex-1">
+
+                    <div className="flex items-center justify-between gap-2">
+
+                      <span className="text-[12px] font-bold text-[#483f52]">
+                        {isCritical
+                          ? "Critical Ticket Alert"
+                          : isSLAWarning
+                          ? "SLA Deadline Approaching"
+                          : "Ticket Assigned"}
+                      </span>
+
+                      {!isRead && (
+                        <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                      )}
+
+                    </div>
+
+                    <p className="text-[11px] text-[#6e6a7c] mt-2">
+                      Ticket Number:
+                      <strong className="ml-1 text-[#162a45]">
+                        {ticketNo || "N/A"}
+                      </strong>
+                    </p>
+
+                    <div className="flex items-center justify-between mt-2">
+
+                      <span className="text-[10px] text-[#8a8896]">
+                        Priority
+                      </span>
+
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        isCritical
+                          ? "bg-red-50 text-red-700"
+                          : priority === "High"
+                          ? "bg-[#fbf4e5] text-[#9a7014]"
+                          : "bg-[#f1eef5] text-[#6c6278]"
+                      }`}>
+                        {priority || "N/A"}
+                      </span>
+
+                    </div>
+
+                    <div className="mt-2 pt-2 border-t border-[#f0edf3]">
+
+                      <p className="text-[10px] text-[#8a8896]">
+                        SLA Due Date
+                      </p>
+
+                      <p className="text-[11px] font-semibold text-[#483f52] mt-0.5">
+                        {dueDate
+                          ? new Date(dueDate).toLocaleString()
+                          : "Not available"}
+                      </p>
+
+                      <div className={`flex items-center gap-1.5 mt-2 text-[10px] font-semibold ${
+                        remainingTime === "SLA Deadline Passed"
+                          ? "text-red-600"
+                          : isSLAWarning
+                          ? "text-[#b1811d]"
+                          : "text-[#537d65]"
+                      }`}>
+
+                        <Clock3 size={12} />
+
+                        {remainingTime}
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
 
             </div>
+
+          );
+
+        })
+
+      )}
+
+    </div>
+
+    {/* Panel Footer */}
+    <div className="px-4 py-3 bg-white border-t border-[#e9e5ed]">
+
+      <button
+        type="button"
+        onClick={markAllNotificationsAsRead}
+        disabled={unreadCount === 0}
+        className={`w-full h-9 rounded-lg text-[11px] font-semibold transition ${
+          unreadCount > 0
+            ? "bg-[#162a45] text-white hover:bg-[#243d5d] shadow-sm cursor-pointer"
+            : "bg-[#f1eef4] text-[#aaa4b2] cursor-not-allowed"
+        }`}
+      >
+        Mark All as Read
+      </button>
+
+    </div>
+
+  </div>
+)}
+</div>
+         </div>
 
             {/* =====================================================
                 KPI CARDS (SPLIT ICON PANEL + METRIC)
@@ -704,11 +1225,11 @@ useEffect(() => {
                 MAIN DASHBOARD PANELS
             ====================================================== */}
 
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-7">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
 
               {/* Ticket Overview */}
 
-              <div className="xl:col-span-2 bg-white rounded-xl border border-[#e3dfe8] p-6 shadow-[0_4px_16px_rgba(72,63,82,0.05)]">
+              <div className=" bg-white rounded-xl border border-[#e3dfe8] p-6 shadow-[0_4px_16px_rgba(72,63,82,0.05)]">
 
                 <div className="flex items-center justify-between pb-3 border-b border-[#f0edf3]">
 
@@ -730,92 +1251,40 @@ useEffect(() => {
 
                 </div>
 
-                <div className="mt-6 space-y-5">
-
-                  <StatusBar
-  label="Open"
-  value={dashboard.openTickets}
-  total={dashboard.totalTickets}
-  barColor="bg-[#c99624]"
-/>
-
-<StatusBar
-  label="In Progress"
-  value={dashboard.inProgressTickets}
-  total={dashboard.totalTickets}
-  barColor="bg-[#5d8cae]"
-/>
-
-<StatusBar
-  label="Resolved"
-  value={dashboard.resolvedTickets}
-  total={dashboard.totalTickets}
-  barColor="bg-[#537d65]"
-/>
-
-<StatusBar
-  label="Closed"
-  value={dashboard.closedTickets}
-  total={dashboard.totalTickets}
-  barColor="bg-[#826fa1]"
-/>
-
-                </div>
-
+               <div className="mt-5">
+                 <TicketStatusChart
+                   dashboard={dashboard}
+                   loading={loading}
+                 />
+              </div> 
               </div>
 
               {/* Priority Panel */}
 
-              <div className="bg-white rounded-xl border border-[#e3dfe8] p-6 shadow-[0_4px_16px_rgba(72,63,82,0.05)]">
+              {/* SLA Analytics */}
 
-                <h3 className="text-[15px] font-bold uppercase tracking-wide text-[#483f52]">
-                  Priority Attention
-                </h3>
+<div className="bg-white rounded-xl border border-[#e3dfe8] p-5 shadow-[0_4px_16px_rgba(72,63,82,0.05)]">
 
-                <p className="text-[12px] text-[#8a8896] mt-0.5">
-                  Tickets requiring attention
-                </p>
+  <div className="pb-2 border-b border-[#f0edf3]">
+    <h3 className="text-[15px] font-bold uppercase tracking-wide text-[#483f52]">
+      SLA Analytics
+    </h3>
 
-                <div className="mt-6">
+    <p className="text-[12px] text-[#8a8896] mt-0.5">
+      SLA Compliance vs SLA Breached
+    </p>
+  </div>
 
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-[#fbf5f7] border border-[#ebd7de]">
+  <div className="mt-3">
+    <SLAChart
+      dashboard={dashboard}
+      loading={loading}
+    />
+  </div>
 
-                    <div className="flex items-center gap-3">
-
-                      <div className="w-10 h-10 rounded-lg bg-[#d693a6]/25 flex items-center justify-center text-[#a85c72]">
-
-                        <AlertTriangle size={19} />
-
-                      </div>
-
-                      <div>
-
-                        <p className="text-[13px] font-semibold text-[#483f52]">
-                          High / Critical
-                        </p>
-
-                        <p className="text-[11px] text-[#8a8896]">
-                          Priority tickets
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                    <span className="text-[25px] font-extrabold text-[#a85c72]">
-                      {loading ? "—" : dashboard.highCriticalTickets}
-                    </span>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </main>
-
+</div>
+   </div>
+</main>
         ) : (
 
           /* =====================================================
@@ -832,6 +1301,78 @@ useEffect(() => {
         )}
 
       </div>
+
+      {/* =====================================================
+          CUSTOM LOGOUT CONFIRMATION MODAL
+      ====================================================== */}
+
+      {logoutModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#162a45]/45 backdrop-blur-[2px] p-4"
+          onClick={() => setLogoutModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-modal-title"
+            className="w-full max-w-[390px] overflow-hidden rounded-2xl border border-[#e3dfe8] bg-white shadow-[0_24px_60px_-15px_rgba(22,42,69,0.28)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Theme Accent Strip */}
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#483f52] via-[#9d859c] to-[#483f52]" />
+
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#ded8e6] bg-[#f4f1f7] text-[#483f52]">
+                  <LogOut size={20} strokeWidth={2.2} />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setLogoutModalOpen(false)}
+                  aria-label="Close modal"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#f6f5f8] hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <h3
+                id="logout-modal-title"
+                className="mt-4 text-[18px] font-bold tracking-tight text-slate-800"
+              >
+                Confirm Logout
+              </h3>
+
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">
+                Are you sure you want to sign out of{" "}
+                <span className="font-semibold text-[#483f52]">TIXNOVA</span>?
+                You will need to log in again to access your workspace.
+              </p>
+
+            
+              <div className="mt-6 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setLogoutModalOpen(false)}
+                  className="h-9 rounded-xl border border-[#e3dfe8] bg-white px-4 text-[12px] font-semibold text-slate-700 transition hover:bg-[#faf9fc] cursor-pointer"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={confirmLogoutAction}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#483f52] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#5c5266] cursor-pointer"
+                >
+                  <LogOut size={14} />
+                  <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

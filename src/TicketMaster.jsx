@@ -113,6 +113,10 @@ export default function TicketMaster() {
   const [originalAssignedTo, setOriginalAssignedTo] = useState("");
   const [formData, setFormData] = useState(emptyForm);
 
+  // Custom Popup States (Delete & Reassign)
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [reassignModalOpen, setReassignModalOpen] = useState(false);
+
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1422,31 +1426,38 @@ export default function TicketMaster() {
     }
   };
 
-  const handleAssignTicket = async () => {
+  const handleAssignTicket = () => {
+    setError("");
+    setMessage("");
+
     if (!canAssignTicket) {
-      window.alert(
-        "You do not have permission to assign or reassign tickets."
-      );
+      setError("You do not have permission to assign or reassign tickets.");
       return;
     }
 
     if (!formData.TicketID) {
-      window.alert("Please save the ticket first.");
+      setError("Please save the ticket first.");
       return;
     }
 
     if (!formData.AssignedTo) {
-      window.alert("Please select a Support Executive.");
+      setError("Please select a Support Executive.");
       return;
     }
 
     if (!currentUserId) {
-      window.alert("Current user information is missing.");
+      setError("Current user information is missing.");
       return;
     }
 
+    setReassignModalOpen(true);
+  };
+
+  const confirmAssignTicket = async () => {
     try {
       setAssigning(true);
+      setError("");
+      setMessage("");
 
       const response = await fetch(
         `${API_BASE_URL}/AssignTicket?TicketID=${encodeURIComponent(
@@ -1470,13 +1481,14 @@ export default function TicketMaster() {
         );
       }
 
+      setReassignModalOpen(false);
       await loadTickets();
       await loadTicketById(formData.TicketID);
-
-      window.alert("Ticket reassigned successfully.");
-    } catch (error) {
-      console.error("Assign Ticket Error:", error);
-      window.alert(error?.message || "Unable to assign ticket.");
+      setMessage("Ticket reassigned successfully.");
+    } catch (err) {
+      console.error("Assign Ticket Error:", err);
+      setReassignModalOpen(false);
+      setError(err?.message || "Unable to assign ticket.");
     } finally {
       setAssigning(false);
     }
@@ -1562,18 +1574,19 @@ export default function TicketMaster() {
     setPage("list");
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
+    setError("");
+    setMessage("");
+
     if (formMode === "new" || !formData.TicketID) {
-      alert("Please save the ticket first.");
+      setError("Please save the ticket first.");
       return;
     }
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ticket ${formData.TicketNo || ""}?`
-    );
+    setDeleteModalOpen(true);
+  };
 
-    if (!confirmed) return;
-
+  const confirmDeleteTicket = async () => {
     try {
       setSaving(true);
       setError("");
@@ -1599,6 +1612,7 @@ export default function TicketMaster() {
         );
       }
 
+      setDeleteModalOpen(false);
       setMessage(
         result?.Message ||
           result?.message ||
@@ -1618,6 +1632,7 @@ export default function TicketMaster() {
         setMessage("");
       }, 500);
     } catch (err) {
+      setDeleteModalOpen(false);
       setError(err.message || "Unable to delete ticket.");
     } finally {
       setSaving(false);
@@ -2012,7 +2027,7 @@ export default function TicketMaster() {
               </div>
             </div>
 
-            {/* TICKET CARDS (PEHLE WALI CARD HEIGHT & STRUCTURE + COMPANY/ASSIGNED LEFT SHIFTED) */}
+            {/* TICKET CARDS */}
             {loading && tickets.length === 0 ? (
               <div className="bg-white border border-[#e3dfe8] rounded-xl py-12 text-center text-[13px] text-slate-500">
                 Loading tickets...
@@ -2091,7 +2106,6 @@ export default function TicketMaster() {
                       className="w-full text-left bg-white border border-[#e3dfe8] hover:border-[#9d859c] hover:shadow-md rounded-xl px-4 py-3 transition cursor-pointer shadow-2xs"
                     >
                       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-                        {/* LEFT: Ticket No + 3 Badges on top, Title below, Problem/Description below */}
                         <div className="min-w-0 lg:max-w-[44%] flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-[13px] font-bold text-slate-900">
@@ -2113,7 +2127,6 @@ export default function TicketMaster() {
                           </div>
                         </div>
 
-                        {/* MIDDLE-LEFT SHIFTED: Company Name & Contact Person */}
                         <div className="flex flex-wrap items-center gap-7 text-[12px] text-slate-700 lg:mr-auto lg:pl-2">
                           <span
                             className="inline-flex items-center gap-2 font-medium text-slate-800"
@@ -2138,7 +2151,6 @@ export default function TicketMaster() {
                           </span>
                         </div>
 
-                        {/* RIGHT SHIFTED LEFT: Entry By, SLA Due, Assigned To & Date */}
                         <div className="flex flex-col items-start lg:items-end justify-between gap-1 text-[11.5px] text-slate-500 lg:mr-12 shrink-0">
                           <div className="flex items-center gap-3 flex-wrap">
                             <span>
@@ -3045,6 +3057,158 @@ export default function TicketMaster() {
           </div>
         )}
       </div>
+
+      {/* =================================================
+          CUSTOM REASSIGN POPUP MODAL
+      ================================================== */}
+      {reassignModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#162a45]/45 backdrop-blur-[2px] p-4"
+          onClick={() => !assigning && setReassignModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reassign-modal-title"
+            className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-[#e3dfe8] bg-white shadow-[0_24px_60px_-15px_rgba(22,42,69,0.28)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#483f52] via-[#9d859c] to-[#483f52]" />
+
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#ded8e6] bg-[#f4f1f7] text-[#483f52]">
+                  <Users size={20} strokeWidth={2.2} />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={assigning}
+                  onClick={() => setReassignModalOpen(false)}
+                  aria-label="Close reassign modal"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#f6f5f8] hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <h3
+                id="reassign-modal-title"
+                className="mt-4 text-[18px] font-bold tracking-tight text-slate-800"
+              >
+                Confirm Ticket Assignment
+              </h3>
+
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">
+                Assign ticket{" "}
+                <span className="font-semibold text-[#483f52]">
+                  {formData.TicketNo || `#${formData.TicketID}`}
+                </span>{" "}
+                to{" "}
+                <span className="font-semibold text-slate-800">
+                  {formData.AssignedToName || "selected executive"}
+                </span>
+                ?
+              </p>
+
+              <div className="mt-6 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={assigning}
+                  onClick={() => setReassignModalOpen(false)}
+                  className="h-9 rounded-xl border border-[#e3dfe8] bg-white px-4 text-[12px] font-semibold text-slate-700 transition hover:bg-[#faf9fc] cursor-pointer"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={assigning}
+                  onClick={confirmAssignTicket}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#483f52] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#5c5266] disabled:opacity-60 cursor-pointer"
+                >
+                  {assigning && <Loader2 size={14} className="animate-spin" />}
+                  <span>{assigning ? "Assigning..." : "Confirm"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================
+          CUSTOM DELETE POPUP MODAL
+      ================================================== */}
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#162a45]/45 backdrop-blur-[2px] p-4"
+          onClick={() => !saving && setDeleteModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-[#e3dfe8] bg-white shadow-[0_24px_60px_-15px_rgba(22,42,69,0.28)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#483f52]" />
+
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-[#b91c1c]">
+                  <Trash2 size={20} strokeWidth={2.2} />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setDeleteModalOpen(false)}
+                  aria-label="Close delete modal"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#f6f5f8] hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <h3
+                id="delete-modal-title"
+                className="mt-4 text-[18px] font-bold tracking-tight text-slate-800"
+              >
+                Delete Ticket
+              </h3>
+
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">
+                Are you sure you want to delete ticket{" "}
+                <span className="font-semibold text-[#b91c1c]">
+                  {formData.TicketNo || `#${formData.TicketID}`}
+                </span>
+                ? This action cannot be undone.
+              </p>
+
+              <div className="mt-6 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setDeleteModalOpen(false)}
+                  className="h-9 rounded-xl border border-[#e3dfe8] bg-white px-4 text-[12px] font-semibold text-slate-700 transition hover:bg-[#faf9fc] cursor-pointer"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={confirmDeleteTicket}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#b91c1c] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#991b1b] disabled:opacity-60 cursor-pointer"
+                >
+                  {saving && <Loader2 size={14} className="animate-spin" />}
+                  <span>{saving ? "Deleting..." : "Delete"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

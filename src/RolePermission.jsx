@@ -45,6 +45,7 @@ export default function RolePermission() {
   const [users, setUsers] = useState([]);
   const [selectedUserID, setSelectedUserID] = useState("");
   const [permissions, setPermissions] = useState([]);
+  const [permissionSearchResults, setPermissionSearchResults] = useState(null);
   const [originalPermissions, setOriginalPermissions] = useState([]);
   const [userSearch, setUserSearch] = useState("");
   const [permissionSearch, setPermissionSearch] = useState("");
@@ -58,6 +59,7 @@ export default function RolePermission() {
   const [newRoleName, setNewRoleName] = useState("");
   const [addingRole, setAddingRole] = useState(false);
   const noticeRef = useRef(null);
+  const permissionSearchRequestRef = useRef(0);
 
 useEffect(() => {
   if (notice) {
@@ -89,55 +91,57 @@ useEffect(() => {
       IsAllowed: Boolean(getField(p, "IsAllowed", "isAllowed")),
     }));
 
-  const loadUsers = async () => {
-    setLoadingUsers(true);
 
-    try {
-      const response = await fetch(`${API}/GetUserList`, {
-        headers: getHeaders(),
-      });
+const loadUsers = async (searchText = "") => {
+  setLoadingUsers(true);
 
-      const result = await response.json();
+  try {
+    const params = new URLSearchParams({
+      SearchText: searchText,
+      PageNumber: "1",
+      PageSize: "1000",
+    });
 
-      if (!response.ok) {
-        throw new Error(getMessage(result, "Unable to load users."));
-      }
+    const response = await fetch(
+      `${API}/GetUserList?${params.toString()}`,
+      { headers: getHeaders() }
+    );
 
-      const rows = getField(result, "Data", "data") || [];
-      setUsers(rows);
+    const result = await response.json();
 
-      if (rows.length > 0) {
-        setSelectedUserID((current) => {
-          if (
-            current &&
-            rows.some(
-              (u) =>
-                String(getField(u, "UserID", "userID")) ===
-                String(current)
-            )
-          ) {
-            return current;
-          }
-
-          return String(getField(rows[0], "UserID", "userID"));
-        });
-      } else {
-        setSelectedUserID("");
-        setPermissions([]);
-        setOriginalPermissions([]);
-      }
-    } catch (error) {
-      setNotice({ type: "error", text: error.message });
-    } finally {
-      setLoadingUsers(false);
+    if (!response.ok) {
+      throw new Error(getMessage(result, "Unable to load users."));
     }
-  };
+
+    const responseData = getField(result, "Data", "data") || {};
+
+    const rows = Array.isArray(responseData)
+      ? responseData
+      : getField(responseData, "Users", "users") || [];
+
+    setUsers(rows);
+
+    // Initial load par hi first user select hoga.
+    // Search karte waqt selected user change nahi hoga.
+    if (!selectedUserID && rows.length > 0) {
+      setSelectedUserID(
+        String(getField(rows[0], "UserID", "userID"))
+      );
+    }
+  } catch (error) {
+    setNotice({ type: "error", text: error.message });
+  } finally {
+    setLoadingUsers(false);
+  }
+};
 
   const loadPermissions = async (userID) => {
     if (!userID) return;
 
-    setLoadingPermissions(true);
-    setNotice(null);
+permissionSearchRequestRef.current += 1;
+setPermissionSearchResults(null);
+setLoadingPermissions(true);
+setNotice(null);
 
     try {
       const response = await fetch(
@@ -214,6 +218,52 @@ useEffect(() => {
     }
   };
 
+
+const loadPermissionSearch = async (
+  userID,
+  searchText,
+  moduleName
+) => {
+  const requestId = ++permissionSearchRequestRef.current;
+
+  try {
+    const params = new URLSearchParams({
+      SearchText: searchText,
+      ModuleName: moduleName === "All Modules" ? "" : moduleName,
+    });
+
+    const endpoint = canManage
+      ? `${API}/GetUserPermissions?UserID=${encodeURIComponent(userID)}&${params.toString()}`
+      : `${API}/GetMyPermissions?${params.toString()}`;
+
+    const response = await fetch(endpoint, {
+      headers: getHeaders(),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        getMessage(result, "Unable to search permissions.")
+      );
+    }
+
+    if (requestId !== permissionSearchRequestRef.current) return;
+
+    const rows = normalizePermissions(
+      getField(result, "Data", "data") || []
+    );
+
+    setPermissionSearchResults(rows);
+  } catch (error) {
+    if (requestId !== permissionSearchRequestRef.current) return;
+
+    setPermissionSearchResults([]);
+    setNotice({ type: "error", text: error.message });
+  }
+};
+
+
   useEffect(() => {
     if (admin) {
       loadUsers();
@@ -228,6 +278,31 @@ useEffect(() => {
     }
   }, [canManage, selectedUserID]);
 
+  useEffect(() => {
+   if (!permissionSearch.trim() && activeModule === "All Modules") {
+  permissionSearchRequestRef.current += 1;
+  setPermissionSearchResults(null);
+  return;
+}
+
+  if (canManage && !selectedUserID) return;
+
+  const timer = setTimeout(() => {
+    loadPermissionSearch(
+      selectedUserID,
+      permissionSearch.trim(),
+      activeModule
+    );
+  }, 300);
+
+  return () => clearTimeout(timer);
+}, [
+  permissionSearch,
+  activeModule,
+  canManage,
+  selectedUserID,
+]);
+
   const modules = useMemo(
     () => [
       "All Modules",
@@ -241,32 +316,21 @@ useEffect(() => {
     [permissions]
   );
 
-  const filteredUsers = users.filter((u) => {
-    const name = String(
-      getField(u, "UserName", "userName") || ""
-    ).toLowerCase();
+const filteredUsers = users;
 
-    const role = String(
-      getField(u, "RoleName", "roleName") || ""
-    ).toLowerCase();
+const filteredPermissions = (
+  permissionSearchResults !== null
+    ? permissionSearchResults
+    : permissions
+).map((p) => {
+  const currentPermission = permissions.find(
+    (item) => item.PermissionKey === p.PermissionKey
+  );
 
-    return `${name} ${role}`.includes(userSearch.toLowerCase());
-  });
-
-  const filteredPermissions = permissions.filter((p) => {
-    const matchesModule =
-      activeModule === "All Modules" ||
-      p.ModuleName === activeModule;
-
-    const search = permissionSearch.toLowerCase();
-
-    const matchesSearch =
-      String(p.PermissionName || "").toLowerCase().includes(search) ||
-      String(p.PermissionKey || "").toLowerCase().includes(search) ||
-      String(p.ModuleName || "").toLowerCase().includes(search);
-
-    return matchesModule && matchesSearch;
-  });
+  return currentPermission
+    ? { ...p, IsAllowed: currentPermission.IsAllowed }
+    : p;
+});
 
   const groupedPermissions = filteredPermissions.reduce((groups, p) => {
     if (!groups[p.ModuleName]) groups[p.ModuleName] = [];
@@ -526,7 +590,11 @@ useEffect(() => {
               <Search size={17} />
               <input
                 value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
+                onChange={(e) => {
+  const value = e.target.value;
+  setUserSearch(value);
+  loadUsers(value);
+}}
                 placeholder="Search users..."
               />
             </div>

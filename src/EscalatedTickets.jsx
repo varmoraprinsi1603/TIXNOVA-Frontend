@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -107,8 +108,12 @@ function EscalatedTickets() {
     try {
       const token = localStorage.getItem("token");
 
+      const query = new URLSearchParams({
+        searchText: searchText.trim(),
+      });
+
       const response = await fetch(
-        `${API_BASE_URL}/GetEscalatedTickets`,
+        `${API_BASE_URL}/GetEscalatedTickets?${query.toString()}`,
         {
           method: "GET",
           headers: {
@@ -136,7 +141,7 @@ function EscalatedTickets() {
     } finally {
       setLoading(false);
     }
-  }, [canViewEscalatedTickets]);
+  }, [canViewEscalatedTickets, searchText]);
 
   useEffect(() => {
     loadMyPermissions();
@@ -151,26 +156,16 @@ function EscalatedTickets() {
       return;
     }
 
-    loadEscalatedTickets();
+    const timer = setTimeout(() => {
+      loadEscalatedTickets();
+    }, 300);
+
+    return () => clearTimeout(timer);
   }, [
     permissionsLoading,
     canViewEscalatedTickets,
     loadEscalatedTickets,
   ]);
-
-  const filteredTickets = tickets.filter((ticket) => {
-    const search = searchText.toLowerCase();
-
-    return [
-      getValue(ticket, "TicketNo", "ticketNo"),
-      getValue(ticket, "Title", "title"),
-      getValue(ticket, "Priority", "priority"),
-      getValue(ticket, "Status", "status"),
-      getValue(ticket, "AssignedToName", "assignedToName"),
-    ].some((value) =>
-      String(value).toLowerCase().includes(search)
-    );
-  });
 
   const highCriticalCount = tickets.filter((ticket) =>
     ["high", "critical"].includes(
@@ -228,7 +223,7 @@ function EscalatedTickets() {
         </button>
       </div>
 
-      {/* SUMMARY CARDS — DASHBOARD CARD DESIGN */}
+      {/* SUMMARY CARDS */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 
         {/* CARD 1: TOTAL ESCALATED */}
@@ -359,7 +354,7 @@ function EscalatedTickets() {
             SLA Breached
           </div>
           <span className="text-xs text-slate-500">
-            {loading ? "Loading..." : `${filteredTickets.length} tickets`}
+            {loading ? "Loading..." : `${tickets.length} tickets`}
           </span>
         </div>
 
@@ -387,18 +382,18 @@ function EscalatedTickets() {
               </button>
             </div>
           </div>
-        ) : filteredTickets.length === 0 ? (
+        ) : tickets.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-[#f4f1f7] text-[#483f52]">
               <Ticket size={20} />
             </div>
             <h3 className="text-sm font-medium text-slate-700">
-              {tickets.length
+              {searchText.trim()
                 ? "No matching tickets"
                 : "No escalated tickets"}
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              {tickets.length
+              {searchText.trim()
                 ? "Try another ticket number, title, priority or assignee."
                 : "There are currently no overdue unresolved tickets."}
             </p>
@@ -418,7 +413,7 @@ function EscalatedTickets() {
               </thead>
 
               <tbody className="divide-y divide-[#ede9f2]">
-                {filteredTickets.map((ticket, index) => {
+                {tickets.map((ticket, index) => {
                   const ticketID = getValue(
                     ticket,
                     "TicketID",
@@ -541,7 +536,7 @@ function EscalatedTickets() {
 
         <div className="flex flex-col gap-2 border-t border-[#e3dfe8] bg-[#faf9fc] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">
-            Showing {loading ? 0 : filteredTickets.length} of{" "}
+            Showing {loading ? 0 : tickets.length} of{" "}
             {loading ? 0 : tickets.length} tickets
           </p>
           <p className="flex items-center gap-1.5 text-xs text-slate-500">
